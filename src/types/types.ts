@@ -10,6 +10,7 @@ export type AuthContextType = {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isLoggingIn: boolean;
   loginWithGoogle: () => void;
   loginWithGithub: () => void;
   logout: () => Promise<void>;
