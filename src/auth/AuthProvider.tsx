@@ -11,29 +11,34 @@ type AuthProviderProps = {
 };
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const apiUrl = import.meta.env.VITE_BACKEND_URL;
+  const githubClientId = import.meta.env.VITE_GITHUB_CLIENT_ID;
+  const githubRedirectUri = import.meta.env.VITE_GITHUB_REDIRECT_URI;
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const isAuthenticated = !!user;
 
   useEffect(() => {
+
+    const code = new URLSearchParams(window.location.search).get("code");
+
+    // If there is a 'code' in the URL, it means we just came back from GitHub
+    if (code && !isAuthenticated && !isLoggingIn) {
+      handleGithubCallback(code);
+    }
     const token = localStorage.getItem("access_token");
 
     if (!token || !isTokenValid(token)) {
-      setIsAuthenticated(false);
-      setIsLoading(false);
       setUser(null);
+      setIsLoading(false);
       return;
     }
-    setIsAuthenticated(true);
 
     api.get(`/user/profile`).then((res) => {
       setUser(res.data);
     }).catch(() => {
       setUser(null);
-      setIsAuthenticated(false);
     }).finally(() => {
       setIsLoading(false);
     });
@@ -58,7 +63,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setTokens(res.data.accessToken, res.data.refreshToken);
         setUser(res.data.user);
         setIsLoggingIn(false);
-        setIsAuthenticated(true);
         navigate("/dashboard", { replace: true });
       } catch (error) {
         setIsLoggingIn(false);
@@ -72,9 +76,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
   });
 
   const loginWithGithub = () => {
-    window.location.href = `${apiUrl}/auth/github/login`;
+    window.location.href = `https://github.com/login/oauth/authorize?client_id=${githubClientId}&redirect_uri=${githubRedirectUri}&scope=user:email`;
   };
 
+  const handleGithubCallback = async (code: string) => {
+    setIsLoggingIn(true);
+    try {
+      const res = await api.post("/auth/github/login", { code });
+      setTokens(res.data.accessToken, res.data.refreshToken);
+      setUser(res.data.user);
+
+      // Clean the URL (remove the ?code=... from address bar)
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      console.error("Github login failed", error);
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
   const logout = async () => {
     try {
       await api.post("/auth/signout");
@@ -83,7 +102,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       clearTokens();
       setUser(null);
-      setIsAuthenticated(false);
       navigate("/login", { replace: true });
     }
   };

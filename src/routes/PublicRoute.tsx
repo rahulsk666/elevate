@@ -1,16 +1,19 @@
 import LazyLoader from "@/components/lazy-loader";
 import LoadingScreen from "@/components/LoadingScreen";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuthStore } from "@/store/auth.store";
 import { Navigate, Outlet } from "react-router-dom";
 
 export function PublicRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isLoading } = useAuthStore((s) => ({
+    user: s.user,
+    isLoading: s.isLoading,
+  }));
 
   if (isLoading) {
     return (
       <LazyLoader
         show={isLoading}
-        delay={400}
+        delay={300}
         fallback={<LoadingScreen />}
       >
         <div />
@@ -18,7 +21,7 @@ export function PublicRoute() {
     );
   }
 
-  if (isAuthenticated) {
+  if (user) {
     return <Navigate to="/dashboard" replace />;
   }
 

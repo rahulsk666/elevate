@@ -24,7 +24,7 @@ const LazyLoader = ({
     if (delay === 0) {
       setShowLoader(true);
     } else {
-      timeout = setTimeout(() => setShowLoader(true), 1000);
+      timeout = setTimeout(() => setShowLoader(true), delay);
     }
 
     return () => {

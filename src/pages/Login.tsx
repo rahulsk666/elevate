@@ -9,32 +9,33 @@ import {
 import { BookOpen } from "lucide-react";
 import googleIcon from "../assets/google.svg";
 import githubIcon from "../assets/github-mark.svg";
-import { useAuth } from "@/hooks/useAuth";
-import { Navigate } from "react-router-dom";
-import LazyLoader from "@/components/lazy-loader";
-import LoadingScreen from "@/components/LoadingScreen";
+import { useAuthStore } from "@/store/auth.store";
+import { useGoogleLogin } from "@react-oauth/google";
+import { redirect } from "react-router-dom";
 
 
 
 export function Login() {
-  const { loginWithGithub, loginWithGoogle, isLoggingIn, isAuthenticated, isLoading } = useAuth();
+  const isLoggingIn = useAuthStore((s) => s.isLoggingIn);
 
+  const loginWithGoogle = useGoogleLogin({
+    flow: "auth-code",
+    onSuccess: (res) => {
+      window.location.href = `/auth/google/callback?code=${res.code}`;
+    },
+    onError: () => {
+      console.log("Google login failed");
+      redirect("/login");
+    }
+  });
 
-  if (isLoading) {
-    return (
-      <LazyLoader
-        show={isLoading}
-        delay={400}
-        fallback={<LoadingScreen />}
-      >
-        <div />
-      </LazyLoader>
-    );
-  }
-
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
-  }
+  const loginWithGithub = () => {
+    window.location.href =
+      `https://github.com/login/oauth/authorize` +
+      `?client_id=${import.meta.env.VITE_GITHUB_CLIENT_ID}` +
+      `&redirect_uri=${import.meta.env.VITE_GITHUB_REDIRECT_URI}` +
+      `&scope=user:email`;
+  };
 
   return (
     <div>
@@ -56,7 +57,7 @@ export function Login() {
           <Button
             variant="outline"
             className="w-full mb-4 p-1"
-            onClick={() => loginWithGoogle()}
+            onClick={loginWithGoogle}
             disabled={isLoggingIn}
           >
             {isLoggingIn ? "Logging in..." : "Login with Google"}

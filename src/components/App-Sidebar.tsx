@@ -18,8 +18,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
+import { useAuthStore } from "@/store/auth.store";
 
 export function AppSidebar() {
   const items = [
@@ -39,8 +39,9 @@ export function AppSidebar() {
       icon: Search,
     },
   ];
-  const { user,logout } = useAuth();
-  
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+
   return (
     <Sidebar>
       <SidebarHeader>
