@@ -11,11 +11,10 @@ import googleIcon from "../assets/google.svg";
 import githubIcon from "../assets/github-mark.svg";
 import { useAuthStore } from "@/store/auth.store";
 import { useGoogleLogin } from "@react-oauth/google";
-import { redirect } from "react-router-dom";
-
-
+import { useNavigate } from "react-router-dom";
 
 export function Login() {
+  const navigate = useNavigate();
   const isLoggingIn = useAuthStore((s) => s.isLoggingIn);
 
   const loginWithGoogle = useGoogleLogin({
@@ -25,8 +24,8 @@ export function Login() {
     },
     onError: () => {
       console.log("Google login failed");
-      redirect("/login");
-    }
+      navigate("/login");
+    },
   });
 
   const loginWithGithub = () => {
