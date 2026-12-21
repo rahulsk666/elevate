@@ -55,6 +55,20 @@ VITE_GITHUB_REDIRECT_URI=http://localhost:5173/auth/github/callback
 
 The backend `OAUTH_CALLBACK_URL` must match `VITE_GOOGLE_REDIRECT_URI`. Google token exchange requires the same redirect URI that started the login.
 
+### Production (Vercel)
+
+Set these Vercel environment variables. Do not commit production values.
+
+```bash
+VITE_API_URL=https://<render-app>/api
+VITE_GOOGLE_CLIENT_ID=your_google_client_id
+VITE_GOOGLE_REDIRECT_URI=https://<vercel-app>/auth/google/callback
+VITE_GITHUB_CLIENT_ID=your_github_client_id
+VITE_GITHUB_REDIRECT_URI=https://<vercel-app>/auth/github/callback
+```
+
+`vercel.json` rewrites client routes to `index.html` so `/auth/google/callback` and `/auth/github/callback` work on refresh. Add the production redirect URIs in the Google and GitHub OAuth consoles. Keep the localhost URIs for local login.
+
 ### 3. Run the development server
 
 ```bash
