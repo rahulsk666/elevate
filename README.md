@@ -1,73 +1,109 @@
-# React + TypeScript + Vite
+# Elevate (Frontend)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend for **Elevate**, a learning-platform web app for creating and sharing structured learning paths (courses, roadmaps, and lessons).
 
-Currently, two official plugins are available:
+This repository currently contains an early-stage UI scaffold with a landing page, OAuth login entry, and an authenticated app shell/dashboard placeholder.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Tech Stack
 
-## React Compiler
+- **React 19** + **TypeScript**
+- **Vite** (development/build tooling)
+- **React Router** (client-side routing)
+- **Tailwind CSS v4** + Radix-based UI primitives (shadcn-style structure)
+- **Axios** (API client)
+- **Lucide React** (icons)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Current Features
 
-## Expanding the ESLint configuration
+- **Landing page** (`/`)
+  - Product intro, feature highlights, and CTAs
+- **Login page** (`/login`)
+  - Google and GitHub OAuth login buttons
+- **App shell / dashboard** (`/dashboard`)
+  - Sidebar layout with navigation and a dashboard placeholder
+- **Auth bootstrap**
+  - Fetches the current user profile on app load
+  - Exposes auth state/actions through React context (`useAuth`)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Getting Started
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### Prerequisites
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- **Node.js** (LTS recommended)
+- **npm**
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### 1. Install dependencies
+
+```bash
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### 2. Configure environment variables
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Create a `.env` file in the project root (or update the existing one):
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+VITE_API_URL=http://localhost:3000
 ```
+
+`VITE_API_URL` should point to the Elevate backend API.
+
+### 3. Run the development server
+
+```bash
+npm run dev
+```
+
+Vite will print the local URL (typically `http://localhost:5173`).
+
+## Available Scripts
+
+- `npm run dev` — Start the Vite dev server
+- `npm run build` — Type-check and build for production
+- `npm run preview` — Preview the production build locally
+- `npm run lint` — Run ESLint
+
+## Project Structure
+
+```text
+src/
+  auth/         # Auth provider (session bootstrap + login/logout actions)
+  components/   # App components and UI primitives
+  context/      # React context definitions
+  hooks/        # Reusable hooks (e.g., useAuth)
+  layouts/      # Route layouts (AuthLayout, AppLayout)
+  lib/          # Utilities (Axios client, helpers)
+  pages/        # Route pages (Landing, Login, Dashboard)
+  types/        # Shared TypeScript types
+```
+
+## Routing Overview
+
+- `/` → Landing page
+- `/login` → Login page (wrapped by `AuthLayout`)
+- `/dashboard` → Dashboard page (wrapped by `AppLayout`)
+
+## Auth Notes (Current Implementation)
+
+The frontend currently uses `VITE_API_URL` for backend auth/API calls:
+
+- `GET /user/profile` — fetch current user on app load
+- Redirect to `/auth/google/login` — Google OAuth login
+- Redirect to `/auth/github/login` — GitHub OAuth login
+- `POST /auth/signout` — logout
+
+Implementation details:
+
+- Axios is configured with `withCredentials: true`
+- Requests include a `Bearer` token from `localStorage` if `access_token` is present
+- A `401` API response triggers a redirect to `/login`
+
+> Note: This is an early implementation and may change as backend auth contracts are finalized.
+
+## Project Status
+
+This is an initial frontend scaffold. Core product areas (course browsing, course creation/management, account flows, and real dashboard data) are still in progress.
+
+## License
+
+TBD
