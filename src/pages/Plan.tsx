@@ -12,15 +12,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CourseCard } from "@/components/CourseCard";
+import { EmptyState } from "@/components/QueryState";
 import { PageHeader } from "@/components/PageHeader";
+import { LESSON_TYPES } from "@/lib/lessonForm";
 import { useConfirmPlan, useGeneratePlan, useSuggestCourses } from "@/hooks/usePlanner";
 import { useLearnerProfile } from "@/hooks/useLearner";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { useCareerStore } from "@/stores/careerStore";
 import { usePlannerStore } from "@/stores/plannerStore";
 import type { LessonType, PlannerDraft } from "@/types/types";
-
-const LESSON_TYPES: LessonType[] = ["link", "pdf", "repo", "note"];
 
 function cloneDraft(draft: PlannerDraft): PlannerDraft {
   return structuredClone(draft);
@@ -330,7 +330,7 @@ export default function Plan() {
                       }
                     />
                     <select
-                      className="h-9 rounded-md border bg-transparent px-3 text-sm"
+                      className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
                       value={lesson.lessonType}
                       onChange={(event) =>
                         patchDraft((current) => {
@@ -399,7 +399,16 @@ export default function Plan() {
             </div>
           </CardContent>
         </Card>
-      ) : null}
+      ) : (
+        <EmptyState
+          title="No study plan draft"
+          description="Set a goal or career target, then generate a preview to edit before confirming."
+          action={{
+            label: "Generate plan",
+            onClick: handleGenerate,
+          }}
+        />
+      )}
     </div>
   );
 }

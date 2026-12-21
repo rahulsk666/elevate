@@ -11,8 +11,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, QueryError } from "@/components/QueryState";
 import { PageHeader } from "@/components/PageHeader";
-import { useCreateCareerTarget } from "@/hooks/useCareer";
+import {
+  useCareerTargets,
+  useCreateCareerTarget,
+  useOpenCareerTarget,
+} from "@/hooks/useCareer";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { useCareerStore } from "@/stores/careerStore";
 import type { GapSkill, SkillProficiency } from "@/types/types";
@@ -28,6 +34,8 @@ function groupByProficiency(skills: GapSkill[]) {
 
 export default function Career() {
   const createTarget = useCreateCareerTarget();
+  const openTarget = useOpenCareerTarget();
+  const targetsQuery = useCareerTargets();
   const target = useCareerStore((state) => state.target);
   const [title, setTitle] = useState("");
   const [jdText, setJdText] = useState("");
@@ -46,7 +54,7 @@ export default function Career() {
   };
 
   return (
-    <div className="flex flex-col gap-6 w-full">
+    <div className="flex w-full min-w-0 flex-col gap-6">
       <PageHeader
         title="Career"
         description="Create a job target, review the skill gap, then plan from that target."
@@ -56,8 +64,7 @@ export default function Career() {
         <CardHeader>
           <CardTitle>Job target</CardTitle>
           <CardDescription>
-            The API returns the gap report once. Elevate keeps the latest result
-            in this session so you can plan from it.
+            Analyze a role, then reopen saved targets from the list below.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -81,6 +88,7 @@ export default function Career() {
           </div>
           <Button
             type="button"
+            className="w-full sm:w-fit"
             onClick={handleSubmit}
             disabled={!title.trim() || createTarget.isPending}
           >
@@ -94,10 +102,69 @@ export default function Career() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Saved targets</CardTitle>
+          <CardDescription>
+            Reopen a previous gap report without analyzing it again.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {targetsQuery.isLoading ? <Skeleton className="h-20" /> : null}
+          {targetsQuery.isError ? (
+            <QueryError
+              title="Could not load saved targets"
+              error={targetsQuery.error}
+              onRetry={() => void targetsQuery.refetch()}
+            />
+          ) : null}
+          {!targetsQuery.isLoading &&
+          !targetsQuery.isError &&
+          (targetsQuery.data?.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No saved career targets"
+              description="Analyze a target role to save it here and track readiness over time."
+              action={{
+                label: "Analyze target",
+                onClick: () => document.getElementById("jobTitle")?.focus(),
+              }}
+            />
+          ) : null}
+          {targetsQuery.data?.map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0">
+                <p className="font-medium break-words">{item.title}</p>
+                {item.jdText ? (
+                  <p className="line-clamp-2 text-sm text-muted-foreground">
+                    {item.jdText}
+                  </p>
+                ) : null}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={openTarget.isPending}
+                onClick={() => openTarget.mutate(item.id)}
+              >
+                Reopen report
+              </Button>
+            </div>
+          ))}
+          {openTarget.isError ? (
+            <p className="text-sm text-destructive">
+              {getApiErrorMessage(openTarget.error)}
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
+
       {target ? (
         <Card>
           <CardHeader>
-            <CardTitle>{target.title}</CardTitle>
+            <CardTitle className="break-words">{target.title}</CardTitle>
             <CardDescription>
               Skills grouped by have, partial, and missing. Must-have skills are
               marked separately from nice-to-have.
@@ -135,7 +202,16 @@ export default function Career() {
             </Button>
           </CardContent>
         </Card>
-      ) : null}
+      ) : (
+        <EmptyState
+          title="No target role analyzed"
+          description="Compare your current skills against a target role to surface gaps."
+          action={{
+            label: "Analyze target",
+            onClick: () => document.getElementById("jobTitle")?.focus(),
+          }}
+        />
+      )}
     </div>
   );
 }

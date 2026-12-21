@@ -6,37 +6,51 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { BookOpen } from "lucide-react";
 import googleIcon from "../assets/google.svg";
 import githubIcon from "../assets/github-mark.svg";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
+import { AppLoader } from "@/components/AppLoader";
+import { QueryError } from "@/components/QueryState";
+import { useLearnerProfile } from "@/hooks/useLearner";
+import { BrandLogo } from "@/components/BrandLogo";
+
+function AuthenticatedRedirect() {
+  const profile = useLearnerProfile();
+
+  if (profile.isLoading) {
+    return <AppLoader label="Preparing your workspace..." />;
+  }
+
+  if (profile.isError) {
+    return (
+      <QueryError
+        title="Could not load your profile"
+        error={profile.error}
+        onRetry={() => void profile.refetch()}
+      />
+    );
+  }
+
+  return <Navigate to={profile.data ? "/dashboard" : "/onboarding"} replace />;
+}
 
 export function Login() {
   const { loginWithGithub, loginWithGoogle, isAuthenticated, isLoading } =
     useAuth();
 
   if (isLoading) {
-    return <p className="text-muted-foreground">Checking your session...</p>;
+    return <AppLoader label="Checking your session..." />;
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <AuthenticatedRedirect />;
   }
 
   return (
-    <div>
-      <div className="w-full max-w-md">
-        <div className="flex justify-center mb-8">
-          <div className="flex items-center gap-2">
-            <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
-              <BookOpen className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-2xl font-bold font-fredoka">Elevate</span>
-          </div>
-        </div>
-      </div>
-      <Card className=" w-full max-w-sm">
+    <div className="flex w-full flex-col items-center gap-8">
+      <BrandLogo size="md" />
+      <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-center">Login to your account</CardTitle>
         </CardHeader>
@@ -62,7 +76,7 @@ export function Login() {
           <div className="text-xs w-full">
             <div className="float-end">
               <span>Powered by</span>
-              <span className="font-fredoka text-sm text-purple-700">
+              <span className="font-fredoka text-sm text-primary">
                 {" "}
                 Picominds
               </span>

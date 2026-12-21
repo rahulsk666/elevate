@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/keys";
 import {
+  createSkill,
   getLearnerProfile,
   getLearnerSkills,
   getSkills,
@@ -22,6 +23,18 @@ export function useSkillsCatalog() {
     queryKey: queryKeys.skills,
     queryFn: getSkills,
     enabled: status === "authenticated",
+  });
+}
+
+export function useCreateSkill() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { name: string; category?: string }) =>
+      createSkill(input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.skills });
+    },
   });
 }
 

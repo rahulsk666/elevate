@@ -13,6 +13,14 @@ export async function getSkills(): Promise<Skill[]> {
   return data;
 }
 
+export async function createSkill(input: {
+  name: string;
+  category?: string;
+}): Promise<Skill> {
+  const { data } = await api.post<Skill>("/skills", input);
+  return data;
+}
+
 export async function getLearnerProfile(): Promise<LearnerProfile | null> {
   try {
     const { data } = await api.get<LearnerProfile>("/learner/profile");

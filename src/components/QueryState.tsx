@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import {
   Card,
   CardContent,
@@ -13,6 +14,12 @@ type QueryStateProps = {
   error?: unknown;
   fallback?: string;
   onRetry?: () => void;
+};
+
+type EmptyAction = {
+  label: string;
+  href?: string;
+  onClick?: () => void;
 };
 
 export function QueryError({
@@ -40,12 +47,32 @@ export function QueryError({
   );
 }
 
+function EmptyActionButton({ action, variant }: { action: EmptyAction; variant?: "default" | "outline" }) {
+  if (action.href) {
+    return (
+      <Button asChild variant={variant}>
+        <Link to={action.href}>{action.label}</Link>
+      </Button>
+    );
+  }
+
+  return (
+    <Button type="button" variant={variant} onClick={action.onClick}>
+      {action.label}
+    </Button>
+  );
+}
+
 export function EmptyState({
   title,
   description,
+  action,
+  secondaryAction,
 }: {
   title: string;
   description: string;
+  action?: EmptyAction;
+  secondaryAction?: EmptyAction;
 }) {
   return (
     <Card>
@@ -53,6 +80,14 @@ export function EmptyState({
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
+      {action || secondaryAction ? (
+        <CardContent className="flex flex-wrap gap-3">
+          {action ? <EmptyActionButton action={action} /> : null}
+          {secondaryAction ? (
+            <EmptyActionButton action={secondaryAction} variant="outline" />
+          ) : null}
+        </CardContent>
+      ) : null}
     </Card>
   );
 }

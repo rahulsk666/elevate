@@ -83,10 +83,25 @@ export default function Search() {
         </CardContent>
       </Card>
 
+      {!search.data && !search.isPending ? (
+        <EmptyState
+          title="Search your workspace"
+          description="Find lessons, notes, and courses across your library."
+          action={{ label: "Browse courses", href: "/courses" }}
+        />
+      ) : null}
+
       {search.data && search.data.results.length === 0 ? (
         <EmptyState
           title="No matches"
           description="Try another query, or rebuild the search index after confirming a plan."
+          action={{
+            label: "Clear search",
+            onClick: () => {
+              setQuery("");
+              search.reset();
+            },
+          }}
         />
       ) : null}
 
