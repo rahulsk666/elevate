@@ -11,31 +11,26 @@ const LazyLoader = ({
   show = false,
   delay = 0,
   fallback,
-  children
+  children,
 }: LazyLoaderProps) => {
   const [showLoader, setShowLoader] = useState(false);
 
   useEffect(() => {
-    let timeout: ReturnType<typeof setTimeout>;
     if (!show) {
       setShowLoader(false);
       return;
     }
+
     if (delay === 0) {
       setShowLoader(true);
-    } else {
-      timeout = setTimeout(() => setShowLoader(true), delay);
+      return;
     }
 
-    return () => {
-      clearTimeout(timeout);
-    };
+    const timeout = setTimeout(() => setShowLoader(true), delay);
+    return () => clearTimeout(timeout);
   }, [show, delay]);
 
-  if (!show) {
-    return <>{children}</>
-  }
-
+  if (!show) return <>{children}</>;
   return <>{showLoader ? fallback : children}</>;
 };
 

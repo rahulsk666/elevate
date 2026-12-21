@@ -1,8 +1,8 @@
 import { Route, Routes } from "react-router-dom";
 import "./App.css";
-import AppLayout from "./layouts/AppLayout";
+import AppLayout from "./components/layouts/AppLayout";
 import { Login } from "./pages/Login";
-import AuthLayout from "./layouts/AuthLayout";
+import AuthLayout from "./components/layouts/AuthLayout";
 import Dashboard from "./pages/Dashboard";
 import Landing from "./pages/Landing";
 import { PrivateRoute } from "./routes/PrivateRoute";
