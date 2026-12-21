@@ -1,22 +1,52 @@
 import { useState } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CourseCard } from "@/components/CourseCard";
 import { EmptyState, QueryError } from "@/components/QueryState";
 import { PageHeader } from "@/components/PageHeader";
-import { useCourseSearch } from "@/hooks/useCourses";
+import { CourseFormSheet } from "@/components/library/LibraryForms";
+import {
+  useCourseSearch,
+  useCreateCourse,
+  useDeleteCourse,
+  useUpdateCourse,
+} from "@/hooks/useCourses";
+import { useAuth } from "@/hooks/useAuth";
+import type { Course } from "@/types/types";
 
 export default function Courses() {
+  const { user } = useAuth();
   const [title, setTitle] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<Course | null>(null);
   const { data: courses, isLoading, isError, error, refetch } =
     useCourseSearch(title);
+  const createCourse = useCreateCourse();
+  const updateCourse = useUpdateCourse();
+  const deleteCourse = useDeleteCourse();
+  const searching = Boolean(title.trim());
+
+  const handleDelete = (course: Course) => {
+    if (!window.confirm(`Delete “${course.title}”? This cannot be undone.`)) {
+      return;
+    }
+    deleteCourse.mutate(course.id);
+  };
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      <PageHeader
-        title="My Courses"
-        description="Search your library by title, then open a course workspace."
-      />
+    <div className="flex w-full min-w-0 flex-col gap-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <PageHeader
+          title="My Courses"
+          description="Search your library by title, then open a course workspace."
+        />
+        <Button type="button" onClick={() => setCreateOpen(true)}>
+          <Plus />
+          Create course
+        </Button>
+      </div>
 
       <Input
         value={title}
@@ -26,7 +56,7 @@ export default function Courses() {
       />
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Skeleton className="h-36" />
           <Skeleton className="h-36" />
           <Skeleton className="h-36" />
@@ -42,19 +72,65 @@ export default function Courses() {
       ) : null}
 
       {!isLoading && !isError && courses?.length === 0 ? (
-        <EmptyState
-          title="No matching courses"
-          description="Try another title, or confirm a generated plan to add a course."
-        />
+        searching ? (
+          <EmptyState
+            title="No matching courses"
+            description="Try another title, or clear the search to see your library."
+            action={{ label: "Clear search", onClick: () => setTitle("") }}
+          />
+        ) : (
+          <EmptyState
+            title="Your library is empty"
+            description="Create a course or plan a goal to add the first path."
+            action={{ label: "Create course", onClick: () => setCreateOpen(true) }}
+            secondaryAction={{ label: "Plan a goal", href: "/plan" }}
+          />
+        )
       ) : null}
 
       {!isLoading && !isError && courses && courses.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {courses.map((course) => (
-            <CourseCard key={course.id} course={course} />
-          ))}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {courses.map((course) => {
+            const owned = course.createdBy === user?.id;
+            return (
+              <CourseCard
+                key={course.id}
+                course={course}
+                onEdit={owned ? () => setEditing(course) : undefined}
+                onDelete={owned ? () => handleDelete(course) : undefined}
+              />
+            );
+          })}
         </div>
       ) : null}
+
+      <CourseFormSheet
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        isPending={createCourse.isPending}
+        error={createCourse.error}
+        onSubmit={(draft) => {
+          createCourse.mutate(draft, {
+            onSuccess: () => setCreateOpen(false),
+          });
+        }}
+      />
+      <CourseFormSheet
+        open={Boolean(editing)}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null);
+        }}
+        course={editing}
+        isPending={updateCourse.isPending}
+        error={updateCourse.error}
+        onSubmit={(draft) => {
+          if (!editing) return;
+          updateCourse.mutate(
+            { id: editing.id, input: draft },
+            { onSuccess: () => setEditing(null) }
+          );
+        }}
+      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { EmptyState } from "@/components/QueryState";
 import { PageHeader } from "@/components/PageHeader";
 import { useAskTutor } from "@/hooks/useSearch";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/apiError";
@@ -47,15 +48,28 @@ export default function Tutor() {
           >
             {tutor.isPending ? "Asking..." : "Ask tutor"}
           </Button>
-          {tutor.isError ? (
+          {tutor.isError && !isEmptyLibrary ? (
             <p className="text-sm text-destructive">
-              {isEmptyLibrary
-                ? "No owned sources found. Confirm a plan or add lessons, then try again."
-                : getApiErrorMessage(tutor.error)}
+              {getApiErrorMessage(tutor.error)}
             </p>
           ) : null}
         </CardContent>
       </Card>
+
+      {!tutor.data && !tutor.isPending && !tutor.isError ? (
+        <EmptyState
+          title="Ask your AI Tutor"
+          description="Get explanations grounded in the courses and notes you already own."
+        />
+      ) : null}
+
+      {isEmptyLibrary ? (
+        <EmptyState
+          title="No study material indexed"
+          description="Add courses or notes so the tutor can reference your personal library."
+          action={{ label: "Add material", href: "/courses" }}
+        />
+      ) : null}
 
       {tutor.data ? (
         <Card>
@@ -68,18 +82,25 @@ export default function Tutor() {
             </p>
             <div className="flex flex-col gap-2">
               <h2 className="text-sm font-semibold">Citations</h2>
-              {tutor.data.citations.map((citation) => (
-                <Link
-                  key={citation.lessonId}
-                  to={`/lessons/${citation.lessonId}`}
-                  className="rounded-lg border p-3 hover:border-primary/40"
-                >
-                  <p className="font-medium">{citation.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {citation.snippet}
-                  </p>
-                </Link>
-              ))}
+              {tutor.data.citations.length === 0 ? (
+                <EmptyState
+                  title="No citations yet"
+                  description="Referenced lessons will appear here once the tutor can cite your library."
+                />
+              ) : (
+                tutor.data.citations.map((citation) => (
+                  <Link
+                    key={citation.lessonId}
+                    to={`/lessons/${citation.lessonId}`}
+                    className="rounded-lg border p-3 hover:border-primary/40"
+                  >
+                    <p className="font-medium">{citation.title}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {citation.snippet}
+                    </p>
+                  </Link>
+                ))
+              )}
             </div>
           </CardContent>
         </Card>

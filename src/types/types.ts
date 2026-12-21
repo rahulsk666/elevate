@@ -8,8 +8,9 @@ export type User = {
 
 export type CourseStatus = "draft" | "published" | "archived";
 export type RoadmapStatus = "draft" | "published" | "archived";
-export type LessonType = "link" | "pdf" | "repo" | "note";
+export type LessonType = "link" | "pdf" | "repo" | "note" | "video";
 export type SkillProficiency = "have" | "partial" | "missing";
+export type ProgressStatus = "not_started" | "in_progress" | "completed";
 export type SkillRequirement = "must" | "nice";
 export type SearchSource = "fts" | "vector";
 
@@ -133,8 +134,98 @@ export type GapSkill = MappedJobSkill & {
 export type CareerTargetResult = {
   jobTargetId: string;
   title: string;
-  generationId: string;
+  generationId?: string;
+  jdText?: string | null;
   skills: MappedJobSkill[];
+  gapReport: GapSkill[];
+};
+
+export type CareerTargetSummary = {
+  id: string;
+  userId: string;
+  title: string;
+  jdText: string | null;
+};
+
+export type LessonProgress = {
+  userId: string;
+  lessonId: string;
+  status: ProgressStatus;
+  updatedAt: string | null;
+};
+
+export type CreateCourseInput = {
+  title: string;
+  subtitle?: string;
+  description?: string;
+  thumbnailUrl?: string;
+  status?: CourseStatus;
+};
+
+export type UpdateCourseInput = Partial<CreateCourseInput>;
+
+export type CreateRoadmapInput = {
+  title: string;
+  subtitle?: string;
+  description?: string;
+  roadmapStatus?: RoadmapStatus;
+  course_id: string;
+};
+
+export type UpdateRoadmapInput = Partial<Omit<CreateRoadmapInput, "course_id">>;
+
+export type CreateLessonInput = {
+  title: string;
+  url?: string;
+  description?: string;
+  lessonType?: LessonType;
+  roadmap_id: string;
+};
+
+export type UpdateLessonInput = Partial<Omit<CreateLessonInput, "roadmap_id">>;
+
+export type ProgressRollup = {
+  totalLessons: number;
+  completedLessons: number;
+  inProgressLessons: number;
+  percentComplete: number;
+};
+
+export type CourseProgress = ProgressRollup & {
+  courseId: string;
+};
+
+export type AnalyticsActivity = {
+  lessonId: string;
+  title: string;
+  status: ProgressStatus | string;
+  updatedAt: string;
+};
+
+export type WeakTopic = {
+  quizId: string;
+  title: string;
+  averagePercent: number;
+};
+
+export type DashboardAnalytics = {
+  courseCount: number;
+  completion: ProgressRollup;
+  recentActivity: AnalyticsActivity[];
+  quizzes: {
+    attempts: number;
+    averagePercent: number;
+  };
+  weakTopics: WeakTopic[];
+};
+
+export type ResumeParseResult = {
+  generationId: string;
+  textPreview: string;
+  bio: string | null;
+  currentRole: string | null;
+  skills: MappedJobSkill[];
+  learnerSkills: LearnerSkill[];
   gapReport: GapSkill[];
 };
 

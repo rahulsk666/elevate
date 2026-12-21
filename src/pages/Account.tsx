@@ -11,10 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QueryError } from "@/components/QueryState";
+import { AddSkillForm, SkillPills } from "@/components/AddSkillForm";
+import { EmptyState, QueryError } from "@/components/QueryState";
 import { PageHeader } from "@/components/PageHeader";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/hooks/useAuth";
 import {
+  useCreateSkill,
   useLearnerProfile,
   useLearnerSkills,
   useReplaceLearnerSkills,
@@ -30,8 +33,6 @@ import type {
   SkillProficiency,
   User,
 } from "@/types/types";
-
-const PROFICIENCIES: SkillProficiency[] = ["have", "partial", "missing"];
 
 function skillDraftFrom(skills: LearnerSkill[]) {
   const next: Record<string, SkillProficiency> = {};
@@ -55,6 +56,7 @@ function AccountForms({
   const updateUser = useUpdateProfile();
   const saveLearner = useUpsertLearnerProfile();
   const saveSkills = useReplaceLearnerSkills();
+  const createSkill = useCreateSkill();
 
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
@@ -65,6 +67,8 @@ function AccountForms({
     profile?.weeklyHours != null ? String(profile.weeklyHours) : ""
   );
   const [skillDraft, setSkillDraft] = useState(() => skillDraftFrom(skills));
+  const [addedSkills, setAddedSkills] = useState<Skill[]>([]);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const selectedSkills = useMemo(
     () =>
@@ -74,13 +78,67 @@ function AccountForms({
       })),
     [skillDraft]
   );
+  const catalogSkills = useMemo(() => {
+    const byId = new Map(catalog.map((skill) => [skill.id, skill]));
+    for (const skill of addedSkills) {
+      if (!byId.has(skill.id)) byId.set(skill.id, skill);
+    }
+    return [...byId.values()];
+  }, [addedSkills, catalog]);
+  const visibleSkills = useMemo(() => {
+    const catalogById = new Map(catalogSkills.map((skill) => [skill.id, skill]));
+    const savedById = new Map(skills.map((skill) => [skill.skillId, skill]));
+    return Object.keys(skillDraft).map((skillId) => {
+      const fromCatalog = catalogById.get(skillId);
+      const fromSaved = savedById.get(skillId);
+      return {
+        skillId,
+        name: fromCatalog?.name ?? fromSaved?.name ?? "Skill",
+        category: fromCatalog?.category ?? fromSaved?.category ?? null,
+      };
+    });
+  }, [catalogSkills, skillDraft, skills]);
+  const addCatalogSkill = (skill: Skill) => {
+    setAddError(null);
+    setSkillDraft((current) => ({
+      ...current,
+      [skill.id]: current[skill.id] ?? "have",
+    }));
+  };
+
+  const addCustomSkill = async (name: string) => {
+    setAddError(null);
+    try {
+      const skill = await createSkill.mutateAsync({ name });
+      setAddedSkills((current) =>
+        current.some((item) => item.id === skill.id)
+          ? current
+          : [...current, skill]
+      );
+      addCatalogSkill(skill);
+    } catch (error) {
+      setAddError(getApiErrorMessage(error, "Could not add that skill."));
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6 w-full">
       <PageHeader
         title="Account"
-        description="Update your profile, weekly hours, and skill proficiency."
+        description="Update your profile, weekly hours, and skills."
       />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+          <CardDescription>
+            Choose light, dark, or follow your system setting.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ThemeToggle />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -195,50 +253,37 @@ function AccountForms({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="skills">
         <CardHeader>
           <CardTitle>Skills</CardTitle>
           <CardDescription>
-            Set proficiency for catalog skills. Saving replaces the full set.
+            Skills appear here after resume parsing, or when you add them
+            yourself.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {catalog.map((skill) => (
-            <div
-              key={skill.id}
-              className="flex flex-col gap-2 rounded-lg border p-3 md:flex-row md:items-center md:justify-between"
-            >
-              <div>
-                <p className="font-medium">{skill.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {skill.category || skill.slug}
-                </p>
-              </div>
-              <select
-                className="h-9 rounded-md border bg-transparent px-3 text-sm"
-                value={skillDraft[skill.id] ?? ""}
-                onChange={(event) => {
-                  const value = event.target.value as SkillProficiency | "";
-                  setSkillDraft((current) => {
-                    const next = { ...current };
-                    if (!value) {
-                      delete next[skill.id];
-                    } else {
-                      next[skill.id] = value;
-                    }
-                    return next;
-                  });
-                }}
-              >
-                <option value="">Not set</option>
-                {PROFICIENCIES.map((proficiency) => (
-                  <option key={proficiency} value={proficiency}>
-                    {proficiency}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
+          {visibleSkills.length === 0 ? (
+            <EmptyState
+              title="No skills saved yet"
+              description="Add a skill below, or upload a resume during onboarding to fill this list."
+            />
+          ) : (
+            <SkillPills
+              skills={visibleSkills}
+              onRemove={(skillId) =>
+                setSkillDraft((current) => {
+                  const next = { ...current };
+                  delete next[skillId];
+                  return next;
+                })
+              }
+            />
+          )}
+          <AddSkillForm
+            isAdding={createSkill.isPending}
+            error={addError}
+            onAddCustom={(name) => void addCustomSkill(name)}
+          />
           <Button
             type="button"
             className="w-fit"
@@ -251,6 +296,9 @@ function AccountForms({
             <p className="text-sm text-destructive">
               {getApiErrorMessage(saveSkills.error)}
             </p>
+          ) : null}
+          {saveSkills.isSuccess ? (
+            <p className="text-sm text-muted-foreground">Skills saved.</p>
           ) : null}
         </CardContent>
       </Card>

@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import Landing from "./pages/Landing";
 import { OAuthCallback } from "./pages/OAuthCallback";
 import { RequireAuth } from "./auth/RequireAuth";
+import { RequireOnboardingComplete } from "./auth/RequireOnboardingComplete";
 import Courses from "./pages/Courses";
 import CourseWorkspace from "./pages/CourseWorkspace";
 import LessonView from "./pages/LessonView";
@@ -15,6 +16,8 @@ import Career from "./pages/Career";
 import Search from "./pages/Search";
 import Tutor from "./pages/Tutor";
 import Account from "./pages/Account";
+import Onboarding from "./pages/Onboarding";
+import NotFound from "./pages/NotFound";
 
 function App() {
   return (
@@ -32,18 +35,22 @@ function App() {
         element={<OAuthCallback provider="github" />}
       />
       <Route element={<RequireAuth />}>
-        <Route element={<AppLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/courses" element={<Courses />} />
-          <Route path="/courses/:courseId" element={<CourseWorkspace />} />
-          <Route path="/lessons/:lessonId" element={<LessonView />} />
-          <Route path="/plan" element={<Plan />} />
-          <Route path="/career" element={<Career />} />
-          <Route path="/search" element={<Search />} />
-          <Route path="/tutor" element={<Tutor />} />
-          <Route path="/account" element={<Account />} />
+        <Route path="/onboarding" element={<Onboarding />} />
+        <Route element={<RequireOnboardingComplete />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/courses" element={<Courses />} />
+            <Route path="/courses/:courseId" element={<CourseWorkspace />} />
+            <Route path="/lessons/:lessonId" element={<LessonView />} />
+            <Route path="/plan" element={<Plan />} />
+            <Route path="/career" element={<Career />} />
+            <Route path="/search" element={<Search />} />
+            <Route path="/tutor" element={<Tutor />} />
+            <Route path="/account" element={<Account />} />
+          </Route>
         </Route>
       </Route>
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
