@@ -10,9 +10,20 @@ import { BookOpen } from "lucide-react";
 import googleIcon from "../assets/google.svg";
 import githubIcon from "../assets/github-mark.svg";
 import { useAuth } from "@/hooks/useAuth";
+import { Navigate } from "react-router-dom";
 
 export function Login() {
-  const { loginWithGithub, loginWithGoogle } = useAuth();
+  const { loginWithGithub, loginWithGoogle, isAuthenticated, isLoading } =
+    useAuth();
+
+  if (isLoading) {
+    return <p className="text-muted-foreground">Checking your session...</p>;
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return (
     <div>
       <div className="w-full max-w-md">

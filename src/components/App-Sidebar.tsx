@@ -9,7 +9,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  // SidebarHeader,
 } from "@/components/ui/sidebar";
 import { Book, BookOpen, ChevronUp, Home, Search, User2 } from "lucide-react";
 import {
@@ -18,8 +17,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 
 export function AppSidebar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
   const items = [
     {
       title: "Dashboard",
@@ -28,7 +32,7 @@ export function AppSidebar() {
     },
     {
       title: "My Courses",
-      url: "#",
+      url: "/dashboard",
       icon: Book,
     },
     {
@@ -37,11 +41,16 @@ export function AppSidebar() {
       icon: Search,
     },
   ];
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
+
   return (
     <Sidebar>
       <SidebarHeader>
         <div className="container mx-auto flex h-16 items-center justify-between">
-          {/* Logo */}
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
               <BookOpen className="h-4 w-4 text-primary-foreground" />
@@ -58,10 +67,10 @@ export function AppSidebar() {
               {items.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
-                    <a href={item.url}>
+                    <Link to={item.url}>
                       <item.icon />
                       <span>{item.title}</span>
-                    </a>
+                    </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -75,7 +84,7 @@ export function AppSidebar() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton>
-                  <User2 /> Username
+                  <User2 /> {user?.name || user?.email || "Account"}
                   <ChevronUp className="ml-auto" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
@@ -86,7 +95,7 @@ export function AppSidebar() {
                 <DropdownMenuItem>
                   <span>Account</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void handleLogout()}>
                   <span>Sign out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

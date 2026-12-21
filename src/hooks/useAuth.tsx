@@ -1,8 +1,19 @@
-import { AuthContext } from "@/context/AuthContext";
-import { useContext } from "react";
+import { useAuthStore } from "@/stores/authStore";
 
 export function useAuth() {
-  const auth = useContext(AuthContext);
-  if (!auth) throw new Error("useAuth must be used inside AuthProvider");
-  return auth;
+  const user = useAuthStore((state) => state.user);
+  const status = useAuthStore((state) => state.status);
+  const loginWithGoogle = useAuthStore((state) => state.loginWithGoogle);
+  const loginWithGithub = useAuthStore((state) => state.loginWithGithub);
+  const logout = useAuthStore((state) => state.logout);
+
+  return {
+    user,
+    status,
+    isAuthenticated: status === "authenticated",
+    isLoading: status === "idle" || status === "loading",
+    loginWithGoogle,
+    loginWithGithub,
+    logout,
+  };
 }

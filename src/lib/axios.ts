@@ -1,32 +1,124 @@
-import axios from "axios";
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  setTokens,
+} from "@/lib/tokens";
+import { mapUser, type AuthResponse } from "@/types/types";
+
+type RetryConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+};
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
-  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("access_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
+const refreshClient = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  headers: {
+    "Content-Type": "application/json",
   },
-  (error) => Promise.reject(error)
-);
+});
+
+let refreshPromise: Promise<string> | null = null;
+
+function isAuthEndpoint(url?: string): boolean {
+  if (!url) return false;
+  return (
+    url.includes("/auth/google/login") ||
+    url.includes("/auth/github/login") ||
+    url.includes("/auth/refresh")
+  );
+}
+
+function isProtectedPath(pathname: string): boolean {
+  return pathname.startsWith("/dashboard");
+}
+
+async function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const refreshToken = getRefreshToken();
+      if (!refreshToken) {
+        throw new Error("Missing refresh token");
+      }
+
+      const { data } = await refreshClient.post<AuthResponse>(
+        "/auth/refresh",
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${refreshToken}`,
+          },
+        }
+      );
+
+      setTokens(data.accessToken, data.refreshToken);
+
+      const { useAuthStore } = await import("@/stores/authStore");
+      useAuthStore
+        .getState()
+        .applySession(mapUser(data.user), data.accessToken, data.refreshToken);
+
+      return data.accessToken;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+
+  return refreshPromise;
+}
+
+async function handleAuthFailure(): Promise<void> {
+  clearTokens();
+  const { useAuthStore } = await import("@/stores/authStore");
+  const { queryClient } = await import("@/lib/queryClient");
+  useAuthStore.getState().clearSession();
+  queryClient.clear();
+
+  if (isProtectedPath(window.location.pathname)) {
+    window.location.href = "/login";
+  }
+}
+
+api.interceptors.request.use((config) => {
+  const token = getAccessToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      console.log("Unauthorized – redirect to login");
-      window.location.href = "/login";
+  async (error: AxiosError) => {
+    const originalRequest = error.config as RetryConfig | undefined;
+    const status = error.response?.status;
+
+    if (
+      status !== 401 ||
+      !originalRequest ||
+      originalRequest._retry ||
+      isAuthEndpoint(originalRequest.url)
+    ) {
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
+
+    originalRequest._retry = true;
+
+    try {
+      const accessToken = await refreshAccessToken();
+      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+      return api(originalRequest);
+    } catch (refreshError) {
+      await handleAuthFailure();
+      return Promise.reject(refreshError);
+    }
   }
 );
 
