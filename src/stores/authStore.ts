@@ -130,6 +130,10 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       // Clear local session even if the API call fails.
     } finally {
       get().clearSession();
+      const { usePlannerStore } = await import("@/stores/plannerStore");
+      const { useCareerStore } = await import("@/stores/careerStore");
+      usePlannerStore.getState().clearPreview();
+      useCareerStore.getState().clearTarget();
       queryClient.clear();
     }
   },

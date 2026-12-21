@@ -1,33 +1,53 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Link } from "react-router-dom";
+import { Briefcase, MessageCircle, Search, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CourseCard } from "@/components/CourseCard";
+import { EmptyState, QueryError } from "@/components/QueryState";
+import { PageHeader } from "@/components/PageHeader";
 import { useCourses } from "@/hooks/useCourses";
 import { useAuth } from "@/hooks/useAuth";
 
-function statusClass(status: string) {
-  if (status === "published") return "bg-primary/10 text-primary";
-  if (status === "archived") return "bg-muted text-muted-foreground";
-  return "bg-secondary text-secondary-foreground";
-}
-
 const Dashboard = () => {
   const { user } = useAuth();
-  const { data: courses, isLoading, isError, refetch } = useCourses();
+  const { data: courses, isLoading, isError, error, refetch } = useCourses();
 
   return (
     <div className="flex flex-col gap-6 w-full">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-fredoka">Dashboard</h1>
-        <p className="text-lg text-muted-foreground">
-          {user?.name
-            ? `Welcome back, ${user.name}. Manage your courses and learning paths.`
-            : "Manage your courses and learning paths."}
-        </p>
+      <PageHeader
+        title="Dashboard"
+        description={
+          user?.name
+            ? `Welcome back, ${user.name}. Plan a goal, close a skill gap, or continue a course.`
+            : "Plan a goal, close a skill gap, or continue a course."
+        }
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <Button asChild>
+          <Link to="/plan">
+            <Sparkles />
+            Plan a goal
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/career">
+            <Briefcase />
+            Career gap
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/search">
+            <Search />
+            Search library
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/tutor">
+            <MessageCircle />
+            Ask tutor
+          </Link>
+        </Button>
       </div>
 
       {isLoading ? (
@@ -39,60 +59,25 @@ const Dashboard = () => {
       ) : null}
 
       {isError ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Could not load courses</CardTitle>
-            <CardDescription>
-              Check that the Elevate API is running, then try again.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <button
-              type="button"
-              className="text-sm text-primary underline"
-              onClick={() => void refetch()}
-            >
-              Retry
-            </button>
-          </CardContent>
-        </Card>
+        <QueryError
+          title="Could not load courses"
+          error={error}
+          fallback="Check that the Elevate API is running, then try again."
+          onRetry={() => void refetch()}
+        />
       ) : null}
 
       {!isLoading && !isError && courses?.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>No courses yet</CardTitle>
-            <CardDescription>
-              Your course library is empty. Create a course from the API or
-              planner once those screens are available.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+        <EmptyState
+          title="No courses yet"
+          description="Generate a plan and confirm it to add the first course to your library."
+        />
       ) : null}
 
       {!isLoading && !isError && courses && courses.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {courses.map((course) => (
-            <Card key={course.id}>
-              <CardHeader>
-                <div className="flex items-start justify-between gap-3">
-                  <CardTitle>{course.title}</CardTitle>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs capitalize ${statusClass(course.status)}`}
-                  >
-                    {course.status}
-                  </span>
-                </div>
-                {course.subtitle ? (
-                  <CardDescription>{course.subtitle}</CardDescription>
-                ) : null}
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground line-clamp-3">
-                  {course.description || "No description yet."}
-                </p>
-              </CardContent>
-            </Card>
+            <CourseCard key={course.id} course={course} />
           ))}
         </div>
       ) : null}

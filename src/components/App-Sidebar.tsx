@@ -10,36 +10,38 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { Book, BookOpen, ChevronUp, Home, Search, User2 } from "lucide-react";
+import {
+  Book,
+  BookOpen,
+  Briefcase,
+  ChevronUp,
+  Home,
+  MessageCircle,
+  Search,
+  Sparkles,
+  User2,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 
 export function AppSidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const items = [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: Home,
-    },
-    {
-      title: "My Courses",
-      url: "/dashboard",
-      icon: Book,
-    },
-    {
-      title: "Browse",
-      url: "#",
-      icon: Search,
-    },
+    { title: "Dashboard", url: "/dashboard", icon: Home },
+    { title: "My Courses", url: "/courses", icon: Book },
+    { title: "Plan", url: "/plan", icon: Sparkles },
+    { title: "Career", url: "/career", icon: Briefcase },
+    { title: "Search", url: "/search", icon: Search },
+    { title: "Tutor", url: "/tutor", icon: MessageCircle },
   ];
 
   const handleLogout = async () => {
@@ -66,7 +68,13 @@ export function AppSidebar() {
             <SidebarMenu>
               {items.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={
+                      location.pathname === item.url ||
+                      location.pathname.startsWith(`${item.url}/`)
+                    }
+                  >
                     <Link to={item.url}>
                       <item.icon />
                       <span>{item.title}</span>
@@ -92,7 +100,7 @@ export function AppSidebar() {
                 side="top"
                 className="w-[--radix-popper-anchor-width]"
               >
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/account")}>
                   <span>Account</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => void handleLogout()}>

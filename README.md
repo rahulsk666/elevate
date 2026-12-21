@@ -1,6 +1,6 @@
 # Elevate (Frontend)
 
-Frontend for **Elevate**, a learning-platform web app for creating and sharing structured learning paths (courses, roadmaps, and lessons).
+Frontend for **Elevate**, a personal learning-plan copilot. Generate a course preview from a goal or job target, confirm it into your library, then search and ask a cited tutor.
 
 ## Tech Stack
 
@@ -23,7 +23,16 @@ Frontend for **Elevate**, a learning-platform web app for creating and sharing s
   - Exchanges the provider `code` with the Elevate API
 - **App shell / dashboard** (`/dashboard`)
   - Protected sidebar layout
-  - Lists the signed-in user's courses from `GET /course`
+  - Course cards plus planner, career, search, and tutor entry points
+- **Courses** (`/courses`, `/courses/:courseId`, `/lessons/:lessonId`)
+  - Library search, course workspace, and lesson view
+- **Plan** (`/plan`)
+  - Suggestions, generate preview, edit draft, confirm or discard
+- **Career** (`/career`)
+  - Job-target gap report and plan-from-target
+- **Search** (`/search`) and **Tutor** (`/tutor`)
+- **Account** (`/account`)
+  - User profile, learner profile, and skill proficiency
 
 ## Getting Started
 
@@ -106,6 +115,14 @@ src/
 - `/auth/google/callback` → Google OAuth callback
 - `/auth/github/callback` → GitHub OAuth callback
 - `/dashboard` → Protected dashboard (wrapped by `AppLayout`)
+- `/courses` → Course library
+- `/courses/:courseId` → Course workspace
+- `/lessons/:lessonId` → Lesson view
+- `/plan` → AI planner and suggestions
+- `/career` → Job-target gap analysis
+- `/search` → Hybrid lesson search
+- `/tutor` → Cited tutor
+- `/account` → User and learner profile
 
 ## Auth Notes
 
@@ -125,7 +142,7 @@ Implementation details:
 
 ## Project Status
 
-Auth, session restore, and the dashboard course list are wired to the backend. Course creation/management, account flows, and planner features are still in progress.
+Auth, planner, career, search, tutor, account, and the course workspace are wired to the Elevate API. Generate stays a preview until Confirm writes the course tree.
 
 ## License
 

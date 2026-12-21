@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getCourse, getCourses } from "@/api/courses";
+import { getCourse, getCourses, searchCourses } from "@/api/courses";
 import { queryKeys } from "@/api/keys";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -20,5 +20,16 @@ export function useCourse(id: string) {
     queryKey: queryKeys.course(id),
     queryFn: () => getCourse(id),
     enabled: status === "authenticated" && Boolean(id),
+  });
+}
+
+export function useCourseSearch(title: string) {
+  const status = useAuthStore((state) => state.status);
+  const trimmed = title.trim();
+
+  return useQuery({
+    queryKey: trimmed ? queryKeys.courseSearch(trimmed) : queryKeys.courses,
+    queryFn: () => (trimmed ? searchCourses(trimmed) : getCourses()),
+    enabled: status === "authenticated",
   });
 }

@@ -7,12 +7,15 @@ import {
 } from "@/lib/tokens";
 import { mapUser, type AuthResponse } from "@/types/types";
 
+export const AI_TIMEOUT_MS = 90_000;
+
 type RetryConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
 };
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
+  timeout: 20_000,
   headers: {
     "Content-Type": "application/json",
   },
@@ -20,6 +23,7 @@ const api = axios.create({
 
 const refreshClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
+  timeout: 20_000,
   headers: {
     "Content-Type": "application/json",
   },
@@ -37,7 +41,11 @@ function isAuthEndpoint(url?: string): boolean {
 }
 
 function isProtectedPath(pathname: string): boolean {
-  return pathname.startsWith("/dashboard");
+  return !(
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname.startsWith("/auth/")
+  );
 }
 
 async function refreshAccessToken(): Promise<string> {
@@ -77,8 +85,12 @@ async function refreshAccessToken(): Promise<string> {
 async function handleAuthFailure(): Promise<void> {
   clearTokens();
   const { useAuthStore } = await import("@/stores/authStore");
+  const { usePlannerStore } = await import("@/stores/plannerStore");
+  const { useCareerStore } = await import("@/stores/careerStore");
   const { queryClient } = await import("@/lib/queryClient");
   useAuthStore.getState().clearSession();
+  usePlannerStore.getState().clearPreview();
+  useCareerStore.getState().clearTarget();
   queryClient.clear();
 
   if (isProtectedPath(window.location.pathname)) {
