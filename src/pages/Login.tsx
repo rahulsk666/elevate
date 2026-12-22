@@ -10,6 +10,7 @@ import { AppLoader } from "@/components/AppLoader";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { AuthenticatedRedirect } from "@/auth/AuthenticatedRedirect";
 import { resendVerification } from "@/api/auth";
+import { useResendCooldown } from "@/hooks/useResendCooldown";
 import { getApiErrorStatus, getAuthErrorMessage } from "@/lib/apiError";
 import { looksLikeEmail, normalizeEmail } from "@/lib/authForm";
 
@@ -28,6 +29,7 @@ export function Login() {
   const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
+  const resendCooldown = useResendCooldown();
 
   if (isLoading) {
     return <AppLoader label="Checking your session..." />;
@@ -58,10 +60,11 @@ export function Login() {
   };
 
   const handleResend = async () => {
-    if (!unverifiedEmail) {
+    if (!unverifiedEmail || resendCooldown.coolingDown) {
       return;
     }
 
+    resendCooldown.start();
     setError(null);
     setResendMessage(null);
     setResending(true);
@@ -129,10 +132,14 @@ export function Login() {
           <Button
             type="button"
             variant="outline"
-            disabled={resending}
+            disabled={resending || resendCooldown.coolingDown}
             onClick={() => void handleResend()}
           >
-            {resending ? "Sending..." : "Resend verification email"}
+            {resending
+              ? "Sending..."
+              : resendCooldown.coolingDown
+                ? `Resend in ${resendCooldown.remaining}s`
+                : "Resend verification email"}
           </Button>
           {resendMessage ? (
             <p className="text-sm text-muted-foreground">{resendMessage}</p>
