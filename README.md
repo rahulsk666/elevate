@@ -80,6 +80,27 @@ VITE_GITHUB_REDIRECT_URI=https://<vercel-app>/auth/github/callback
 
 `vercel.json` rewrites client routes to `index.html` so `/auth/google/callback` and `/auth/github/callback` work on refresh. Add the production redirect URIs in the Google and GitHub OAuth consoles. Keep the localhost URIs for local login.
 
+## CI/CD
+
+GitHub Actions:
+
+- Pull requests and `develop`/`main` pushes run lint and build.
+- Pushes to `main` deploy production with the Vercel CLI: `vercel pull`, `vercel build --prod`, then `vercel deploy --prebuilt --prod`.
+- Production `VITE_*` values stay on the Vercel project. The workflow does not commit or print them.
+
+Vercel project:
+
+- Leave Vercel Git production auto-deploy off so GitHub Actions owns the production release.
+- Keep Git preview deployments on if you want a preview URL for each pull request.
+
+Required GitHub secrets for production:
+
+- `VERCEL_TOKEN` — Vercel account token
+- `VERCEL_ORG_ID` — from `.vercel/project.json` after `vercel link`
+- `VERCEL_PROJECT_ID` — from `.vercel/project.json` after `vercel link`
+
+`develop` is for PRs/CI. `main` is production.
+
 ### 3. Run the development server
 
 ```bash
