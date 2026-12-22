@@ -26,7 +26,9 @@ export function AppLoader({
         </div>
         <div className="flex flex-col gap-1">
           <p className="font-fredoka text-xl">Elevate</p>
-          <p className="text-sm text-muted-foreground">{label}</p>
+          {label ? (
+            <p className="text-sm text-muted-foreground">{label}</p>
+          ) : null}
         </div>
       </div>
     </div>

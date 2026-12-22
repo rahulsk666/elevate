@@ -41,8 +41,6 @@ function startOAuth(provider: OAuthProvider): void {
       redirect_uri: import.meta.env.VITE_GOOGLE_REDIRECT_URI,
       response_type: "code",
       scope: "openid email profile",
-      access_type: "offline",
-      prompt: "consent",
     });
     window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
     return;

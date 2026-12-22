@@ -70,11 +70,7 @@ export function OAuthCallback({ provider }: OAuthCallbackProps) {
 
   return (
     <AppLoader
-      label={
-        resolvingPath
-          ? "Preparing your workspace..."
-          : `Completing ${provider} login...`
-      }
+      label={resolvingPath ? "Preparing your workspace..." : ""}
     />
   );
 }
