@@ -18,7 +18,9 @@ Frontend for **Elevate**, a personal learning-plan copilot. Generate a course pr
 - **Landing page** (`/`)
   - Product intro, feature highlights, and CTAs
 - **Login page** (`/login`)
-  - Google and GitHub OAuth login
+  - Email or username plus password, with Google and GitHub OAuth
+- **Signup and recovery** (`/signup`, `/verify-email`, `/forgot-password`, `/reset-password`)
+  - Password signup, email verification, and password reset
 - **OAuth callbacks** (`/auth/google/callback`, `/auth/github/callback`)
   - Exchanges the provider `code` with the Elevate API
 - **App shell / dashboard** (`/dashboard`)
@@ -32,7 +34,7 @@ Frontend for **Elevate**, a personal learning-plan copilot. Generate a course pr
   - Job-target gap report and plan-from-target
 - **Search** (`/search`) and **Tutor** (`/tutor`)
 - **Account** (`/account`)
-  - User profile, learner profile, and skill proficiency
+  - User profile, username, password, learner profile, and skill proficiency
 
 ## Getting Started
 
@@ -112,6 +114,10 @@ src/
 
 - `/` → Landing page
 - `/login` → Login page (wrapped by `AuthLayout`)
+- `/signup` → Password signup
+- `/verify-email` → Email verification from the signup link
+- `/forgot-password` → Request a password reset link
+- `/reset-password` → Set a new password from the reset link
 - `/auth/google/callback` → Google OAuth callback
 - `/auth/github/callback` → GitHub OAuth callback
 - `/dashboard` → Protected dashboard (wrapped by `AppLayout`)
@@ -128,9 +134,13 @@ src/
 
 The frontend talks to the Nest API with JWT Bearer tokens:
 
+- Password signup uses `POST /auth/signup` and does not create a session until the email is verified
+- `POST /auth/login` accepts an email or username plus password
+- `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/forgot-password`, and `POST /auth/reset-password` handle email links
 - Google/GitHub login starts at the provider, then `POST /auth/google/login` or `POST /auth/github/login` with `{ code }`
 - `GET /user/profile` restores the current user on app load
 - `POST /auth/refresh` rotates tokens when an access token expires
+- `POST /auth/password` sets or changes the current user password
 - `POST /auth/signout` logs the user out
 
 Implementation details:

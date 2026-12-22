@@ -36,7 +36,14 @@ function isAuthEndpoint(url?: string): boolean {
   return (
     url.includes("/auth/google/login") ||
     url.includes("/auth/github/login") ||
-    url.includes("/auth/refresh")
+    url.includes("/auth/refresh") ||
+    url.includes("/auth/signup") ||
+    url.includes("/auth/login") ||
+    url.includes("/auth/verify-email") ||
+    url.includes("/auth/resend-verification") ||
+    url.includes("/auth/forgot-password") ||
+    url.includes("/auth/reset-password") ||
+    url.includes("/auth/password")
   );
 }
 
@@ -44,6 +51,10 @@ function isProtectedPath(pathname: string): boolean {
   return !(
     pathname === "/" ||
     pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/verify-email" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
     pathname.startsWith("/auth/")
   );
 }
