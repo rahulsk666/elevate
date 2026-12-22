@@ -25,7 +25,17 @@ import {
   useUpdateProfile,
   useUpsertLearnerProfile,
 } from "@/hooks/useLearner";
-import { getApiErrorMessage } from "@/lib/apiError";
+import { setPassword } from "@/api/auth";
+import { getProfile } from "@/api/user";
+import { queryKeys } from "@/api/keys";
+import { queryClient } from "@/lib/queryClient";
+import { getApiErrorMessage, getAuthErrorMessage } from "@/lib/apiError";
+import {
+  normalizeUsername,
+  validatePassword,
+  validateUsername,
+} from "@/lib/authForm";
+import { useAuthStore } from "@/stores/authStore";
 import type {
   LearnerProfile,
   LearnerSkill,
@@ -60,7 +70,18 @@ function AccountForms({
 
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
+  const [username, setUsername] = useState(user?.username ?? "");
+  const [usernameError, setUsernameError] = useState<string | null>(null);
   const [bio, setBio] = useState(user?.bio ?? "");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const applySession = useAuthStore((state) => state.applySession);
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const refreshToken = useAuthStore((state) => state.refreshToken);
   const [headline, setHeadline] = useState(profile?.headline ?? "");
   const [targetRole, setTargetRole] = useState(profile?.targetRole ?? "");
   const [weeklyHours, setWeeklyHours] = useState(
@@ -163,6 +184,15 @@ function AccountForms({
             />
           </div>
           <div className="flex flex-col gap-2">
+            <Label htmlFor="username">Username</Label>
+            <Input
+              id="username"
+              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
             <Label htmlFor="bio">Bio</Label>
             <Textarea
               id="bio"
@@ -174,13 +204,25 @@ function AccountForms({
             type="button"
             className="w-fit"
             disabled={updateUser.isPending}
-            onClick={() =>
+            onClick={() => {
+              const nextUsername = username.trim()
+                ? normalizeUsername(username)
+                : undefined;
+              if (nextUsername) {
+                const nextUsernameError = validateUsername(nextUsername);
+                if (nextUsernameError) {
+                  setUsernameError(nextUsernameError);
+                  return;
+                }
+              }
+              setUsernameError(null);
               updateUser.mutate({
                 name: name.trim() || undefined,
                 email: email.trim() || undefined,
+                username: nextUsername,
                 bio: bio.trim() || undefined,
-              })
-            }
+              });
+            }}
           >
             {updateUser.isPending ? "Saving..." : "Save profile"}
           </Button>
@@ -191,6 +233,116 @@ function AccountForms({
           ) : null}
           {updateUser.isSuccess ? (
             <p className="text-sm text-muted-foreground">Profile saved.</p>
+          ) : null}
+          {usernameError ? (
+            <p className="text-sm text-destructive">{usernameError}</p>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            {user?.hasPassword ? "Change password" : "Set password"}
+          </CardTitle>
+          <CardDescription>
+            {user?.hasPassword
+              ? "Update the password used for email or username login."
+              : "Add a password so you can log in with email or username."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {user?.hasPassword ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="current-password">Current password</Label>
+              <Input
+                id="current-password"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+              />
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="new-password">New password</Label>
+            <Input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="confirm-password">Confirm password</Label>
+            <Input
+              id="confirm-password"
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+            />
+          </div>
+          <Button
+            type="button"
+            className="w-fit"
+            disabled={savingPassword}
+            onClick={() => {
+              void (async () => {
+                setPasswordError(null);
+                setPasswordMessage(null);
+
+                const nextPasswordError = validatePassword(newPassword);
+                if (nextPasswordError) {
+                  setPasswordError(nextPasswordError);
+                  return;
+                }
+                if (newPassword !== confirmPassword) {
+                  setPasswordError("Passwords do not match.");
+                  return;
+                }
+                if (user?.hasPassword && currentPassword.length < 8) {
+                  setPasswordError("Current password is required.");
+                  return;
+                }
+
+                setSavingPassword(true);
+                try {
+                  const result = await setPassword({
+                    password: newPassword,
+                    currentPassword: user?.hasPassword
+                      ? currentPassword
+                      : undefined,
+                  });
+                  const profileUser = await getProfile();
+                  queryClient.setQueryData(queryKeys.profile, profileUser);
+                  if (accessToken && refreshToken) {
+                    applySession(profileUser, accessToken, refreshToken);
+                  }
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setConfirmPassword("");
+                  setPasswordMessage(result.message || "Password updated");
+                } catch (error) {
+                  setPasswordError(getAuthErrorMessage(error));
+                } finally {
+                  setSavingPassword(false);
+                }
+              })();
+            }}
+          >
+            {savingPassword
+              ? "Saving..."
+              : user?.hasPassword
+                ? "Change password"
+                : "Set password"}
+          </Button>
+          {passwordError ? (
+            <p className="text-sm text-destructive">{passwordError}</p>
+          ) : null}
+          {passwordMessage ? (
+            <p className="text-sm text-muted-foreground">{passwordMessage}</p>
           ) : null}
         </CardContent>
       </Card>

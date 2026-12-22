@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import { loginWithOAuthCode, signOut } from "@/api/auth";
+import {
+  loginWithOAuthCode,
+  loginWithPassword as loginWithPasswordRequest,
+  signOut,
+} from "@/api/auth";
 import { getProfile } from "@/api/user";
 import { queryClient } from "@/lib/queryClient";
 import { queryKeys } from "@/api/keys";
@@ -30,6 +34,7 @@ type AuthStore = {
   bootstrap: () => Promise<void>;
   loginWithGoogle: () => void;
   loginWithGithub: () => void;
+  loginWithPassword: (identifier: string, password: string) => Promise<void>;
   completeOAuth: (provider: OAuthProvider, code: string) => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -41,8 +46,6 @@ function startOAuth(provider: OAuthProvider): void {
       redirect_uri: import.meta.env.VITE_GOOGLE_REDIRECT_URI,
       response_type: "code",
       scope: "openid email profile",
-      access_type: "offline",
-      prompt: "consent",
     });
     window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
     return;
@@ -112,6 +115,13 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   loginWithGoogle: () => startOAuth("google"),
   loginWithGithub: () => startOAuth("github"),
+
+  loginWithPassword: async (identifier, password) => {
+    const data = await loginWithPasswordRequest({ identifier, password });
+    const user = mapUser(data.user);
+    get().applySession(user, data.accessToken, data.refreshToken);
+    queryClient.setQueryData(queryKeys.profile, user);
+  },
 
   completeOAuth: async (provider, code) => {
     set({ status: "loading" });

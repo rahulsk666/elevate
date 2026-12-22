@@ -5,6 +5,7 @@ export function useAuth() {
   const status = useAuthStore((state) => state.status);
   const loginWithGoogle = useAuthStore((state) => state.loginWithGoogle);
   const loginWithGithub = useAuthStore((state) => state.loginWithGithub);
+  const loginWithPassword = useAuthStore((state) => state.loginWithPassword);
   const logout = useAuthStore((state) => state.logout);
 
   return {
@@ -14,6 +15,7 @@ export function useAuth() {
     isLoading: status === "idle" || status === "loading",
     loginWithGoogle,
     loginWithGithub,
+    loginWithPassword,
     logout,
   };
 }

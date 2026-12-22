@@ -2,8 +2,11 @@ export type User = {
   id: string;
   name?: string;
   email?: string;
+  username?: string;
   avatarUrl?: string;
   bio?: string;
+  emailVerified?: boolean;
+  hasPassword?: boolean;
 };
 
 export type CourseStatus = "draft" | "published" | "archived";
@@ -260,6 +263,7 @@ export type TutorAnswer = {
 export type UpdateUserInput = {
   name?: string;
   email?: string;
+  username?: string;
   avatarUrl?: string;
   bio?: string;
 };
@@ -297,13 +301,22 @@ type RawUser = {
   id?: unknown;
   name?: unknown;
   email?: unknown;
+  username?: unknown;
   bio?: unknown;
   avatarUrl?: unknown;
   avatar_url?: unknown;
+  emailVerified?: unknown;
+  email_verified?: unknown;
+  hasPassword?: unknown;
+  has_password?: unknown;
 };
 
 function asOptionalString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function asOptionalBoolean(value: unknown): boolean | undefined {
+  return typeof value === "boolean" ? value : undefined;
 }
 
 export function mapUser(raw: unknown): User {
@@ -313,7 +326,13 @@ export function mapUser(raw: unknown): User {
     id: String(user.id ?? ""),
     name: asOptionalString(user.name),
     email: asOptionalString(user.email),
+    username: asOptionalString(user.username),
     avatarUrl: asOptionalString(user.avatarUrl) ?? asOptionalString(user.avatar_url),
     bio: asOptionalString(user.bio),
+    emailVerified:
+      asOptionalBoolean(user.emailVerified) ??
+      asOptionalBoolean(user.email_verified),
+    hasPassword:
+      asOptionalBoolean(user.hasPassword) ?? asOptionalBoolean(user.has_password),
   };
 }
