@@ -25,7 +25,9 @@ export function Login() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [loginUsedEmail, setLoginUsedEmail] = useState(false);
+  const [resendEmail, setResendEmail] = useState("");
   const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -43,7 +45,9 @@ export function Login() {
     event.preventDefault();
     setError(null);
     setResendMessage(null);
-    setUnverifiedEmail(null);
+    setNeedsVerification(false);
+    setLoginUsedEmail(false);
+    setResendEmail("");
     setSubmitting(true);
 
     try {
@@ -51,8 +55,11 @@ export function Login() {
     } catch (submitError) {
       const status = getApiErrorStatus(submitError);
       setError(getAuthErrorMessage(submitError));
-      if (status === 403 && looksLikeEmail(identifier)) {
-        setUnverifiedEmail(normalizeEmail(identifier));
+      if (status === 403) {
+        const usedEmail = looksLikeEmail(identifier);
+        setNeedsVerification(true);
+        setLoginUsedEmail(usedEmail);
+        setResendEmail(usedEmail ? normalizeEmail(identifier) : "");
       }
     } finally {
       setSubmitting(false);
@@ -60,7 +67,12 @@ export function Login() {
   };
 
   const handleResend = async () => {
-    if (!unverifiedEmail || resendCooldown.coolingDown) {
+    const email = normalizeEmail(loginUsedEmail ? identifier : resendEmail);
+    if (!needsVerification || resendCooldown.coolingDown) {
+      return;
+    }
+    if (!looksLikeEmail(email)) {
+      setError("Enter the account email to resend the verification link.");
       return;
     }
 
@@ -69,7 +81,7 @@ export function Login() {
     setResendMessage(null);
     setResending(true);
     try {
-      const result = await resendVerification(unverifiedEmail);
+      const result = await resendVerification(email);
       setResendMessage(result.message);
     } catch (resendError) {
       setError(getAuthErrorMessage(resendError));
@@ -127,8 +139,21 @@ export function Login() {
         </Button>
       </form>
 
-      {unverifiedEmail ? (
+      {needsVerification ? (
         <div className="flex flex-col gap-2">
+          {loginUsedEmail ? null : (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="resend-email">Email</Label>
+              <Input
+                id="resend-email"
+                type="email"
+                autoComplete="email"
+                value={resendEmail}
+                onChange={(event) => setResendEmail(event.target.value)}
+                required
+              />
+            </div>
+          )}
           <Button
             type="button"
             variant="outline"
