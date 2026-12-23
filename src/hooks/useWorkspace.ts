@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { queryKeys } from "@/api/keys";
 import {
   createLesson,
@@ -15,6 +16,7 @@ import {
   reorderRoadmaps,
   updateRoadmap,
 } from "@/api/roadmaps";
+import { getApiErrorMessage } from "@/lib/apiError";
 import { useAuthStore } from "@/stores/authStore";
 import type {
   CreateLessonInput,
@@ -74,7 +76,13 @@ export function useCreateRoadmap(courseId: string) {
   return useMutation({
     mutationFn: (input: Omit<CreateRoadmapInput, "course_id">) =>
       createRoadmap({ ...input, course_id: courseId }),
-    onSuccess: () => invalidateWorkspace(queryClient, courseId),
+    onSuccess: () => {
+      invalidateWorkspace(queryClient, courseId);
+      toast.success("Roadmap added");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not add roadmap."));
+    },
   });
 }
 
@@ -84,7 +92,13 @@ export function useUpdateRoadmap(courseId: string) {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateRoadmapInput }) =>
       updateRoadmap(id, input),
-    onSuccess: () => invalidateWorkspace(queryClient, courseId),
+    onSuccess: () => {
+      invalidateWorkspace(queryClient, courseId);
+      toast.success("Roadmap updated");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not update roadmap."));
+    },
   });
 }
 
@@ -93,7 +107,13 @@ export function useDeleteRoadmap(courseId: string) {
 
   return useMutation({
     mutationFn: (id: string) => deleteRoadmap(id),
-    onSuccess: (_result, id) => invalidateWorkspace(queryClient, courseId, id),
+    onSuccess: (_result, id) => {
+      invalidateWorkspace(queryClient, courseId, id);
+      toast.success("Roadmap deleted");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not delete roadmap."));
+    },
   });
 }
 
@@ -103,6 +123,9 @@ export function useReorderRoadmaps(courseId: string) {
   return useMutation({
     mutationFn: (roadmapIds: string[]) => reorderRoadmaps(courseId, roadmapIds),
     onSuccess: () => invalidateWorkspace(queryClient, courseId),
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not reorder roadmaps."));
+    },
   });
 }
 
@@ -112,7 +135,13 @@ export function useCreateLesson(courseId: string, roadmapId: string) {
   return useMutation({
     mutationFn: (input: Omit<CreateLessonInput, "roadmap_id">) =>
       createLesson({ ...input, roadmap_id: roadmapId }),
-    onSuccess: () => invalidateWorkspace(queryClient, courseId, roadmapId),
+    onSuccess: () => {
+      invalidateWorkspace(queryClient, courseId, roadmapId);
+      toast.success("Lesson added");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not add lesson."));
+    },
   });
 }
 
@@ -125,6 +154,10 @@ export function useUpdateLesson(courseId: string, roadmapId: string) {
     onSuccess: (lesson) => {
       invalidateWorkspace(queryClient, courseId, roadmapId);
       void queryClient.invalidateQueries({ queryKey: queryKeys.lesson(lesson.id) });
+      toast.success("Lesson updated");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not update lesson."));
     },
   });
 }
@@ -137,6 +170,10 @@ export function useDeleteLesson(courseId: string, roadmapId: string) {
     onSuccess: (_result, id) => {
       invalidateWorkspace(queryClient, courseId, roadmapId);
       void queryClient.invalidateQueries({ queryKey: queryKeys.lesson(id) });
+      toast.success("Lesson deleted");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not delete lesson."));
     },
   });
 }
@@ -147,6 +184,9 @@ export function useReorderLessons(courseId: string, roadmapId: string) {
   return useMutation({
     mutationFn: (lessonIds: string[]) => reorderLessons(roadmapId, lessonIds),
     onSuccess: () => invalidateWorkspace(queryClient, courseId, roadmapId),
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not reorder lessons."));
+    },
   });
 }
 
@@ -160,6 +200,10 @@ export function useUpdateLessonById() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.lesson(lesson.id) });
       void queryClient.invalidateQueries({ queryKey: ["lessons"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.analyticsDashboard });
+      toast.success("Lesson updated");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not update lesson."));
     },
   });
 }
@@ -173,6 +217,10 @@ export function useDeleteLessonById() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.lesson(id) });
       void queryClient.invalidateQueries({ queryKey: ["lessons"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.analyticsDashboard });
+      toast.success("Lesson deleted");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not delete lesson."));
     },
   });
 }

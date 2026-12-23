@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   createCourse,
   deleteCourse,
@@ -10,6 +11,7 @@ import {
   updateCourse,
 } from "@/api/courses";
 import { queryKeys } from "@/api/keys";
+import { getApiErrorMessage } from "@/lib/apiError";
 import { useAuthStore } from "@/stores/authStore";
 import type { CreateCourseInput, UpdateCourseInput } from "@/types/types";
 
@@ -63,7 +65,13 @@ export function useCreateCourse() {
 
   return useMutation({
     mutationFn: (input: CreateCourseInput) => createCourse(input),
-    onSuccess: (course) => invalidateCourseQueries(queryClient, course.id),
+    onSuccess: (course) => {
+      invalidateCourseQueries(queryClient, course.id);
+      toast.success("Course created");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not create course."));
+    },
   });
 }
 
@@ -73,7 +81,13 @@ export function useUpdateCourse() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateCourseInput }) =>
       updateCourse(id, input),
-    onSuccess: (course) => invalidateCourseQueries(queryClient, course.id),
+    onSuccess: (course) => {
+      invalidateCourseQueries(queryClient, course.id);
+      toast.success("Course updated");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not update course."));
+    },
   });
 }
 
@@ -82,7 +96,13 @@ export function useDeleteCourse() {
 
   return useMutation({
     mutationFn: (id: string) => deleteCourse(id),
-    onSuccess: (_result, id) => invalidateCourseQueries(queryClient, id),
+    onSuccess: (_result, id) => {
+      invalidateCourseQueries(queryClient, id);
+      toast.success("Course deleted");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not delete course."));
+    },
   });
 }
 
@@ -91,7 +111,13 @@ export function usePublishCourse() {
 
   return useMutation({
     mutationFn: (id: string) => publishCourse(id),
-    onSuccess: (course) => invalidateCourseQueries(queryClient, course.id),
+    onSuccess: (course) => {
+      invalidateCourseQueries(queryClient, course.id);
+      toast.success("Course published");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not publish course."));
+    },
   });
 }
 
@@ -100,6 +126,12 @@ export function useUnpublishCourse() {
 
   return useMutation({
     mutationFn: (id: string) => unpublishCourse(id),
-    onSuccess: (course) => invalidateCourseQueries(queryClient, course.id),
+    onSuccess: (course) => {
+      invalidateCourseQueries(queryClient, course.id);
+      toast.success("Course unpublished");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not unpublish course."));
+    },
   });
 }

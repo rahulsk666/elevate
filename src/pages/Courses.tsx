@@ -14,6 +14,7 @@ import {
   useUpdateCourse,
 } from "@/hooks/useCourses";
 import { useAuth } from "@/hooks/useAuth";
+import { confirmToast } from "@/lib/confirm";
 import type { Course } from "@/types/types";
 
 export default function Courses() {
@@ -29,10 +30,10 @@ export default function Courses() {
   const searching = Boolean(title.trim());
 
   const handleDelete = (course: Course) => {
-    if (!window.confirm(`Delete “${course.title}”? This cannot be undone.`)) {
-      return;
-    }
-    deleteCourse.mutate(course.id);
+    confirmToast({
+      message: `Delete “${course.title}”? This cannot be undone.`,
+      onConfirm: () => deleteCourse.mutate(course.id),
+    });
   };
 
   return (

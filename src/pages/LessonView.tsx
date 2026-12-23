@@ -20,6 +20,7 @@ import {
 } from "@/hooks/useWorkspace";
 import { useLessonProgress, useUpdateLessonProgress } from "@/hooks/useProgress";
 import { getApiErrorStatus } from "@/lib/apiError";
+import { confirmToast } from "@/lib/confirm";
 import type { ProgressStatus } from "@/types/types";
 
 const PROGRESS_STATUSES: { value: ProgressStatus; label: string }[] = [
@@ -79,9 +80,12 @@ export default function LessonView() {
   const hasContent = Boolean(lesson.description || lesson.url);
 
   const handleDelete = () => {
-    if (!window.confirm(`Delete lesson “${lesson.title}”?`)) return;
-    deleteLesson.mutate(lesson.id, {
-      onSuccess: () => navigate("/courses"),
+    confirmToast({
+      message: `Delete lesson “${lesson.title}”?`,
+      onConfirm: () =>
+        deleteLesson.mutate(lesson.id, {
+          onSuccess: () => navigate("/courses"),
+        }),
     });
   };
 
