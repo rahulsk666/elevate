@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,11 +25,9 @@ export function Login() {
   } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [needsVerification, setNeedsVerification] = useState(false);
   const [loginUsedEmail, setLoginUsedEmail] = useState(false);
   const [resendEmail, setResendEmail] = useState("");
-  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const resendCooldown = useResendCooldown();
@@ -43,8 +42,6 @@ export function Login() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
-    setResendMessage(null);
     setNeedsVerification(false);
     setLoginUsedEmail(false);
     setResendEmail("");
@@ -52,14 +49,23 @@ export function Login() {
 
     try {
       await loginWithPassword(identifier.trim(), password);
+      toast.success("Logged in successfully");
     } catch (submitError) {
       const status = getApiErrorStatus(submitError);
-      setError(getAuthErrorMessage(submitError));
+      const message = getAuthErrorMessage(
+        submitError,
+        "Could not sign in. Check your credentials and try again."
+      );
       if (status === 403) {
+        toast.error(message, {
+          description: "Use the resend option below to get a new link.",
+        });
         const usedEmail = looksLikeEmail(identifier);
         setNeedsVerification(true);
         setLoginUsedEmail(usedEmail);
         setResendEmail(usedEmail ? normalizeEmail(identifier) : "");
+      } else {
+        toast.error(message);
       }
     } finally {
       setSubmitting(false);
@@ -72,19 +78,22 @@ export function Login() {
       return;
     }
     if (!looksLikeEmail(email)) {
-      setError("Enter the account email to resend the verification link.");
+      toast.error("Enter the account email to resend the verification link.");
       return;
     }
 
     resendCooldown.start();
-    setError(null);
-    setResendMessage(null);
     setResending(true);
     try {
       const result = await resendVerification(email);
-      setResendMessage(result.message);
+      toast.success(result.message || "Verification email sent");
     } catch (resendError) {
-      setError(getAuthErrorMessage(resendError));
+      toast.error(
+        getAuthErrorMessage(
+          resendError,
+          "Could not send the verification email. Try again."
+        )
+      );
     } finally {
       setResending(false);
     }
@@ -133,7 +142,6 @@ export function Login() {
             minLength={8}
           />
         </div>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" className="w-full" disabled={submitting}>
           {submitting ? "Signing in..." : "Sign in"}
         </Button>
@@ -166,9 +174,6 @@ export function Login() {
                 ? `Resend in ${resendCooldown.remaining}s`
                 : "Resend verification email"}
           </Button>
-          {resendMessage ? (
-            <p className="text-sm text-muted-foreground">{resendMessage}</p>
-          ) : null}
         </div>
       ) : null}
 

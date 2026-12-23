@@ -32,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useTheme, type Theme } from "@/components/theme-context";
@@ -53,6 +54,7 @@ export function AppSidebar() {
 
   const handleLogout = async () => {
     await logout();
+    toast.success("Signed out successfully");
     navigate("/login", { replace: true });
   };
 
