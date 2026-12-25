@@ -37,6 +37,7 @@ import {
   useUpdateRoadmap,
 } from "@/hooks/useWorkspace";
 import { useAuth } from "@/hooks/useAuth";
+import { confirmToast } from "@/lib/confirm";
 import { moveItem } from "@/lib/lessonForm";
 import type { Lesson, Roadmap } from "@/types/types";
 
@@ -69,13 +70,17 @@ function RoadmapBlock({
   const lessons = lessonsQuery.data ?? [];
 
   const handleDeleteRoadmap = () => {
-    if (!window.confirm(`Delete roadmap “${roadmap.title}”?`)) return;
-    deleteRoadmap.mutate(roadmap.id);
+    confirmToast({
+      message: `Delete roadmap “${roadmap.title}”?`,
+      onConfirm: () => deleteRoadmap.mutate(roadmap.id),
+    });
   };
 
   const handleDeleteLesson = (lesson: Lesson) => {
-    if (!window.confirm(`Delete lesson “${lesson.title}”?`)) return;
-    deleteLesson.mutate(lesson.id);
+    confirmToast({
+      message: `Delete lesson “${lesson.title}”?`,
+      onConfirm: () => deleteLesson.mutate(lesson.id),
+    });
   };
 
   const moveLesson = (lessonIndex: number, direction: -1 | 1) => {
@@ -343,11 +348,12 @@ export default function CourseWorkspace() {
   const roadmaps = roadmapsQuery.data ?? [];
 
   const handleDeleteCourse = () => {
-    if (!window.confirm(`Delete “${course.title}”? This cannot be undone.`)) {
-      return;
-    }
-    deleteCourse.mutate(course.id, {
-      onSuccess: () => navigate("/courses"),
+    confirmToast({
+      message: `Delete “${course.title}”? This cannot be undone.`,
+      onConfirm: () =>
+        deleteCourse.mutate(course.id, {
+          onSuccess: () => navigate("/courses"),
+        }),
     });
   };
 

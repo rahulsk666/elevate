@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/BrandLogo";
+import { wakeServer } from "@/api/health";
 
 export default function Landing() {
   return (
@@ -16,7 +17,7 @@ export default function Landing() {
         <div className="container mx-auto flex h-16 items-center justify-between gap-3">
           <BrandLogo size="sm" />
           <Button asChild>
-            <Link to="/login">Sign in</Link>
+            <Link to="/login" onClick={wakeServer}>Sign in</Link>
           </Button>
         </div>
       </header>
@@ -39,13 +40,13 @@ export default function Landing() {
             </p>
             <div className="flex flex-col justify-center gap-4 sm:flex-row">
               <Button size="lg" asChild>
-                <Link to="/login">
+                <Link to="/login" onClick={wakeServer}>
                   Start planning
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link to="/login">Open your library</Link>
+                <Link to="/login" onClick={wakeServer}>Open your library</Link>
               </Button>
             </div>
           </div>
@@ -124,7 +125,7 @@ export default function Landing() {
               can confirm into your library.
             </p>
             <Button size="lg" asChild>
-              <Link to="/login">
+              <Link to="/login" onClick={wakeServer}>
                 Create your first plan
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { queryKeys } from "@/api/keys";
 import {
   createSkill,
@@ -9,6 +10,7 @@ import {
   upsertLearnerProfile,
 } from "@/api/learner";
 import { updateProfile } from "@/api/user";
+import { getApiErrorMessage } from "@/lib/apiError";
 import { useAuthStore } from "@/stores/authStore";
 import type {
   SkillProficiency,
@@ -34,6 +36,10 @@ export function useCreateSkill() {
       createSkill(input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.skills });
+      toast.success("Skill added");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not add skill."));
     },
   });
 }
@@ -71,6 +77,10 @@ export function useUpdateProfile() {
       if (accessToken && refreshToken) {
         applySession(user, accessToken, refreshToken);
       }
+      toast.success("Profile updated");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not update profile."));
     },
   });
 }
@@ -83,6 +93,10 @@ export function useUpsertLearnerProfile() {
       upsertLearnerProfile(input),
     onSuccess: (profile) => {
       queryClient.setQueryData(queryKeys.learnerProfile, profile);
+      toast.success("Learner profile saved");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not save learner profile."));
     },
   });
 }
@@ -96,6 +110,10 @@ export function useReplaceLearnerSkills() {
     ) => replaceLearnerSkills(skills),
     onSuccess: (skills) => {
       queryClient.setQueryData(queryKeys.learnerSkills, skills);
+      toast.success("Skills saved");
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not save skills."));
     },
   });
 }

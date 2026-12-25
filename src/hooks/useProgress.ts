@@ -1,10 +1,12 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { queryKeys } from "@/api/keys";
 import {
   getCourseProgress,
   getLessonProgress,
   updateLessonProgress,
 } from "@/api/progress";
+import { getApiErrorMessage } from "@/lib/apiError";
 import { useAuthStore } from "@/stores/authStore";
 import type { ProgressStatus } from "@/types/types";
 
@@ -39,6 +41,9 @@ export function useUpdateLessonProgress(lessonId: string) {
       queryClient.setQueryData(queryKeys.lessonProgress(lessonId), progress);
       void queryClient.invalidateQueries({ queryKey: queryKeys.analyticsDashboard });
       void queryClient.invalidateQueries({ queryKey: ["progress", "course"] });
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not update progress."));
     },
   });
 }
