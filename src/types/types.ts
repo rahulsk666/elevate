@@ -150,6 +150,104 @@ export type CareerTargetSummary = {
   jdText: string | null;
 };
 
+export type ResumeKind = "master" | "tailored";
+export type ResumeCompileStatus = "idle" | "compiling" | "ready" | "failed";
+
+export type ResumeContact = {
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  linkedin?: string | null;
+  github?: string | null;
+  website?: string | null;
+};
+
+export type ResumeExperience = {
+  id: string;
+  company: string;
+  role: string;
+  location?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  current?: boolean;
+  highlights?: string[];
+};
+
+export type ResumeProject = {
+  id: string;
+  name: string;
+  description?: string | null;
+  url?: string | null;
+  technologies?: string[];
+};
+
+export type ResumeEducation = {
+  id: string;
+  institution: string;
+  degree?: string | null;
+  fieldOfStudy?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  highlights?: string[];
+};
+
+export type ResumeSkill = {
+  id: string;
+  name: string;
+  category?: string | null;
+};
+
+export type ResumeStructuredData = {
+  contact?: ResumeContact | null;
+  summary?: string | null;
+  experience?: ResumeExperience[];
+  projects?: ResumeProject[];
+  education?: ResumeEducation[];
+  skills?: ResumeSkill[];
+};
+
+export type Resume = {
+  id: string;
+  userId: string;
+  title: string;
+  kind: ResumeKind;
+  isPrimary: boolean;
+  sourceResumeId: string | null;
+  jobTargetId: string | null;
+  jdText: string | null;
+  latexSource: string;
+  structuredData: ResumeStructuredData;
+  pdfStorageKey: string | null;
+  compileStatus: ResumeCompileStatus;
+  compileLog: Array<{ line?: number; message: string }> | null;
+  compiledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ResumeSummary = Omit<
+  Resume,
+  "latexSource" | "structuredData" | "compileLog"
+>;
+
+export type CompileErrorEntry = {
+  line?: number;
+  message: string;
+};
+
+export type TailorResumeInput = {
+  jobTargetId?: string;
+  jobRole?: string;
+  jdText?: string;
+  sourceResumeId?: string;
+};
+
+export type ImportResumeInput = {
+  jobTargetId?: string;
+  setPrimary?: boolean;
+};
+
 export type LessonProgress = {
   userId: string;
   lessonId: string;

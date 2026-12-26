@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import type {
+  UseMutationResult,
+  UseQueryResult,
+} from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,7 +25,23 @@ import {
 } from "@/hooks/useCareer";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { useCareerStore } from "@/stores/careerStore";
-import type { GapSkill, SkillProficiency } from "@/types/types";
+import {
+  useResumes,
+  useCreateResume,
+  useGenerateResumeFromProfile,
+  useTailorResume,
+} from "@/hooks/useResumes";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ResumeEditor } from "@/components/career/resume-editor";
+import { ResumeImport } from "@/components/career/resume-import";
+import { ResumeList } from "@/components/career/resume-list";
+import type {
+  CareerTargetResult,
+  CareerTargetSummary,
+  GapSkill,
+  ResumeSummary,
+  SkillProficiency,
+} from "@/types/types";
 
 const PROFICIENCIES: SkillProficiency[] = ["have", "partial", "missing"];
 
@@ -45,7 +65,17 @@ export default function Career() {
     [target]
   );
 
-  const handleSubmit = () => {
+  const [tab, setTab] = useState<"resume" | "tailor" | "targets">("resume");
+
+  const { data: resumes, isLoading: resumesLoading } = useResumes("master");
+  const { data: tailoredResumes, isLoading: tailoredLoading } =
+    useResumes("tailored");
+
+  const masters = resumes ?? [];
+  const primaryMaster = masters.find((m) => m.isPrimary);
+  const hasPrimaryMaster = Boolean(primaryMaster);
+
+  const handleSubmitTarget = () => {
     if (!title.trim()) return;
     createTarget.mutate({
       title: title.trim(),
@@ -57,14 +87,366 @@ export default function Career() {
     <div className="flex w-full min-w-0 flex-col gap-6">
       <PageHeader
         title="Career"
-        description="Create a job target, review the skill gap, then plan from that target."
+        description={
+          tab === "targets"
+            ? "Compare your master resume against a target role to surface skill gaps."
+            : "Build and maintain your master resume, tailor it to job descriptions, then analyze gaps."
+        }
       />
 
+      <Tabs
+        value={tab}
+        onValueChange={(next) => setTab(next as "resume" | "tailor" | "targets")}
+      >
+        <TabsList className="gap-1">
+          <TabsTrigger value="resume" className="w-fit">
+            Resume
+          </TabsTrigger>
+          <TabsTrigger value="tailor" className="w-fit">
+            Tailor to JD
+          </TabsTrigger>
+          <TabsTrigger value="targets" className="w-fit">
+            Gap targets
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="resume" className="mt-4">
+          <ResumeTab
+            masters={masters}
+            primaryMaster={primaryMaster}
+            hasPrimaryMaster={hasPrimaryMaster}
+            isLoading={resumesLoading}
+          />
+        </TabsContent>
+
+        <TabsContent value="tailor" className="mt-4">
+          <TailorTab
+            masters={masters}
+            primaryMaster={primaryMaster}
+            tailoredResumes={tailoredResumes ?? []}
+            isLoading={tailoredLoading}
+          />
+        </TabsContent>
+
+        <TabsContent value="targets" className="mt-4">
+          {!hasPrimaryMaster ? (
+            <ResumeRequiredGate />
+          ) : (
+            <TargetsTab
+              createTarget={createTarget}
+              openTarget={openTarget}
+              targetsQuery={targetsQuery}
+              target={target}
+              groups={groups}
+              title={title}
+              setTitle={setTitle}
+              jdText={jdText}
+              setJdText={setJdText}
+              handleSubmitTarget={handleSubmitTarget}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function ResumeTab({
+  masters,
+  primaryMaster,
+  hasPrimaryMaster,
+  isLoading,
+}: {
+  masters: ResumeSummary[];
+  primaryMaster: ResumeSummary | undefined;
+  hasPrimaryMaster: boolean;
+  isLoading: boolean;
+}) {
+  const createResume = useCreateResume();
+  const generateFromProfile = useGenerateResumeFromProfile();
+  const [newTitle, setNewTitle] = useState("");
+
+  if (isLoading) {
+    return <Skeleton className="h-20" />;
+  }
+
+  const handleCreateBlank = () => {
+    if (!newTitle.trim()) return;
+    createResume.mutate({ title: newTitle.trim(), kind: "master" });
+    setNewTitle("");
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      {!hasPrimaryMaster ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>No master resume yet</CardTitle>
+            <CardDescription>
+              Upload or generate a master resume before tailoring or gap
+              analysis. The first master you create becomes your primary
+              resume.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <ResumeImport onImported={() => {}} />
+            <div className="flex flex-col gap-2">
+              <Label>Or generate from your profile</Label>
+              <Button
+                type="button"
+                className="w-fit"
+                disabled={generateFromProfile.isPending}
+                onClick={() => void generateFromProfile.mutate()}
+              >
+                {generateFromProfile.isPending
+                  ? "Generating…"
+                  : "Generate from profile"}
+              </Button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label>Or create a blank resume</Label>
+              <div className="flex gap-2">
+                <Input
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="My master resume"
+                />
+                <Button
+                  type="button"
+                  disabled={!newTitle.trim() || createResume.isPending}
+                  onClick={handleCreateBlank}
+                >
+                  Create
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Master resumes</h2>
+        {masters.length > 0 && primaryMaster && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              // navigation handled by ResumeList set-as-primary
+            }}
+          >
+            Primary: {primaryMaster.title}
+          </Button>
+        )}
+      </div>
+
+      <ResumeList
+        kind="master"
+        onOpen={() => {
+          // Editor is opened via the selected resume state; here we just
+          // highlight. The list renders inline below.
+        }}
+        showPrimaryBadge
+      />
+
+      {masters.length === 0 && (
+        <EmptyState
+          title="No master resumes"
+          description="Import a resume, generate one from your profile, or create a blank one."
+        />
+      )}
+
+      {primaryMaster && (
+        <div className="rounded-xl border">
+          <CardHeader>
+            <CardTitle>Editing: {primaryMaster.title}</CardTitle>
+            <CardDescription>
+              {primaryMaster.compileStatus === "ready" && "Compiled PDF available below."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResumeEditor resumeId={primaryMaster.id} />
+          </CardContent>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TailorTab({
+  masters,
+  primaryMaster,
+  tailoredResumes,
+  isLoading,
+}: {
+  masters: ResumeSummary[];
+  primaryMaster: ResumeSummary | undefined;
+  tailoredResumes: ResumeSummary[];
+  isLoading: boolean;
+}) {
+  const tailorResume = useTailorResume();
+  const [jobRole, setJobRole] = useState("");
+  const [jdText, setJdText] = useState("");
+  const baseResumeId = primaryMaster?.id;
+
+  if (isLoading) {
+    return <Skeleton className="h-20" />;
+  }
+
+  if (!primaryMaster) {
+    return (
+      <ResumeRequiredGate
+        action={{ label: "Create a master resume", onClick: () => {} }}
+      />
+    );
+  }
+
+  const handleTailor = async () => {
+    if (!jobRole.trim() && !jdText.trim()) return;
+    await tailorResume.mutateAsync({
+      id: baseResumeId ?? primaryMaster.id,
+      input: {
+        jobRole: jobRole.trim() || undefined,
+        jdText: jdText.trim() || undefined,
+      },
+    });
+    setJobRole("");
+    setJdText("");
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Tailor to a job</CardTitle>
+          <CardDescription>
+            Create a tailored copy of your master resume for a specific role or
+            job description. Your master resume is never overwritten.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label>Base resume</Label>
+            <Input
+              readOnly
+              value={masters.find((m) => m.id === baseResumeId)?.title ?? ""}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="tailorJobRole">Job role / title</Label>
+            <Input
+              id="tailorJobRole"
+              value={jobRole}
+              onChange={(e) => setJobRole(e.target.value)}
+              placeholder="Backend Engineer"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="tailorJdText">Job description (optional)</Label>
+            <Textarea
+              id="tailorJdText"
+              value={jdText}
+              onChange={(e) => setJdText(e.target.value)}
+              placeholder="Paste the job description to prioritize matching skills"
+              className="h-48"
+            />
+          </div>
+          <Button
+            type="button"
+            className="w-fit"
+            disabled={
+              tailorResume.isPending || !(jobRole.trim() || jdText.trim())
+            }
+            onClick={handleTailor}
+          >
+            {tailorResume.isPending ? "Creating tailored copy…" : "Create tailored copy"}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <h2 className="text-sm font-semibold">Tailored resumes</h2>
+      <ResumeList
+        kind="tailored"
+        onOpen={() => {}}
+        showPrimaryBadge={false}
+      />
+
+      {tailoredResumes.length === 0 && (
+        <EmptyState
+          title="No tailored resumes yet"
+          description="Tailor your master resume to a job description to create a targeted copy."
+        />
+      )}
+    </div>
+  );
+}
+
+function ResumeRequiredGate({
+  action,
+}: {
+  action?: { label: string; onClick: () => void };
+} = {}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Master resume required</CardTitle>
+        <CardDescription>
+          Upload or generate a master resume in the Resume tab before using
+          gap targets or tailoring.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <ResumeImport onImported={() => {}} />
+        {action ? (
+          <Button
+            type="button"
+            className="w-fit"
+            onClick={action.onClick}
+            disabled={false}
+          >
+            {action.label}
+          </Button>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function TargetsTab({
+  createTarget,
+  openTarget,
+  targetsQuery,
+  target,
+  groups,
+  title,
+  setTitle,
+  jdText,
+  setJdText,
+  handleSubmitTarget,
+}: {
+  createTarget: UseMutationResult<
+    CareerTargetResult,
+    Error,
+    { title: string; jdText?: string }
+  >;
+  openTarget: UseMutationResult<CareerTargetResult, Error, string>;
+  targetsQuery: UseQueryResult<CareerTargetSummary[], Error>;
+  target: CareerTargetResult | null;
+  groups: { proficiency: SkillProficiency; skills: GapSkill[] }[];
+  title: string;
+  setTitle: (v: string) => void;
+  jdText: string;
+  setJdText: (v: string) => void;
+  handleSubmitTarget: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
       <Card>
         <CardHeader>
           <CardTitle>Job target</CardTitle>
           <CardDescription>
-            Analyze a role, then reopen saved targets from the list below.
+            Analyze a role against your master resume, then reopen saved
+            targets from the list below.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -89,10 +471,10 @@ export default function Career() {
           <Button
             type="button"
             className="w-full sm:w-fit"
-            onClick={handleSubmit}
+            onClick={handleSubmitTarget}
             disabled={!title.trim() || createTarget.isPending}
           >
-            {createTarget.isPending ? "Analyzing..." : "Analyze gap"}
+            {createTarget.isPending ? "Analyzing…" : "Analyze gap"}
           </Button>
           {createTarget.isError ? (
             <p className="text-sm text-destructive">
@@ -205,7 +587,7 @@ export default function Career() {
       ) : (
         <EmptyState
           title="No target role analyzed"
-          description="Compare your current skills against a target role to surface gaps."
+          description="Compare your master resume against a target role to surface gaps."
           action={{
             label: "Analyze target",
             onClick: () => document.getElementById("jobTitle")?.focus(),

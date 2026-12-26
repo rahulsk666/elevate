@@ -31,7 +31,9 @@ Frontend for **Elevate**, a personal learning-plan copilot. Generate a course pr
 - **Plan** (`/plan`)
   - Suggestions, generate preview, edit draft, confirm or discard
 - **Career** (`/career`)
-  - Job-target gap report and plan-from-target
+  - **Resume**: build and maintain one or more master resumes (upload PDF/DOCX, generate from profile, or structured builder), pick a primary master, edit raw LaTeX, compile to PDF via the backend, and download.
+  - **Tailor to JD**: paste a job description or role and generate a tailored copy of your master resume via Gemini — the master is never overwritten.
+  - **Gap targets**: analyze a job target against your primary master resume to surface skill gaps, then plan from a target.
 - **Search** (`/search`) and **Tutor** (`/tutor`)
 - **Account** (`/account`)
   - User profile, username, password, learner profile, and skill proficiency
@@ -146,7 +148,7 @@ src/
 - `/courses/:courseId` → Course workspace
 - `/lessons/:lessonId` → Lesson view
 - `/plan` → AI planner and suggestions
-- `/career` → Job-target gap analysis
+- `/career` → Resume builder, JD tailoring, gap analysis
 - `/search` → Hybrid lesson search
 - `/tutor` → Cited tutor
 - `/account` → User and learner profile

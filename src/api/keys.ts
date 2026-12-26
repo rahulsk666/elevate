@@ -14,4 +14,6 @@ export const queryKeys = {
   lessonProgress: (id: string) => ["progress", "lesson", id] as const,
   careerTargets: ["career", "targets"] as const,
   careerTarget: (id: string) => ["career", "targets", id] as const,
+  resumes: ["career", "resumes"] as const,
+  resume: (id: string) => ["career", "resumes", id] as const,
 };
