@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,11 @@ import { resendVerification } from "@/api/auth";
 import { useResendCooldown } from "@/hooks/useResendCooldown";
 import { getApiErrorStatus, getAuthErrorMessage } from "@/lib/apiError";
 import { looksLikeEmail, normalizeEmail } from "@/lib/authForm";
+import {
+  clearPostLoginNext,
+  rememberPostLoginNext,
+  safeNextPath,
+} from "@/lib/postLogin";
 
 export function Login() {
   const {
@@ -31,6 +36,10 @@ export function Login() {
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const resendCooldown = useResendCooldown();
+  const [searchParams] = useSearchParams();
+  const nextPath = searchParams.get("next");
+  if (safeNextPath(nextPath)) rememberPostLoginNext(nextPath);
+  else clearPostLoginNext();
 
   if (isLoading) {
     return <AppLoader label="Checking your session..." />;

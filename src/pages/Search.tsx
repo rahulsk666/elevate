@@ -56,15 +56,16 @@ export default function Search() {
             >
               {search.isPending ? "Searching..." : "Search"}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => reindex.mutate()}
-              disabled={reindex.isPending}
-            >
-              {reindex.isPending ? "Reindexing..." : "Rebuild index"}
-            </Button>
           </div>
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-fit"
+            onClick={() => reindex.mutate()}
+            disabled={reindex.isPending}
+          >
+            {reindex.isPending ? "Reindexing..." : "Rebuild index"}
+          </Button>
           {search.isError ? (
             <p className="text-sm text-destructive">
               {getApiErrorMessage(search.error)}
@@ -106,24 +107,30 @@ export default function Search() {
       ) : null}
 
       {search.data?.results.map((hit) => (
-        <Link key={hit.lessonId} to={`/lessons/${hit.lessonId}`}>
-          <Card className="transition-colors hover:border-primary/40">
-            <CardHeader>
+        <Card key={hit.lessonId} className="transition-colors hover:border-primary/40">
+          <CardHeader>
+            <Link
+              to={`/lessons/${hit.lessonId}`}
+              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <CardTitle>{hit.title}</CardTitle>
               <CardDescription>{hit.snippet}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              {hit.sources.map((source) => (
-                <span
-                  key={source}
-                  className="rounded-full bg-secondary px-2 py-0.5 text-xs uppercase"
-                >
-                  {source}
-                </span>
-              ))}
-            </CardContent>
-          </Card>
-        </Link>
+            </Link>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-2">
+            {hit.sources.map((source) => (
+              <span
+                key={source}
+                className="rounded-full bg-secondary px-2 py-0.5 text-xs uppercase"
+              >
+                {source}
+              </span>
+            ))}
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/tutor?q=${encodeURIComponent(query)}`}>Ask tutor</Link>
+            </Button>
+          </CardContent>
+        </Card>
       ))}
     </div>
   );

@@ -22,23 +22,30 @@ function KpiCard({
   label,
   value,
   hint,
+  to,
 }: {
   label: string;
   value: string | number;
   hint?: string;
+  to: string;
 }) {
   return (
-    <Card className="gap-3 py-5">
-      <CardHeader className="px-5">
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-3xl font-fredoka">{value}</CardTitle>
-      </CardHeader>
-      {hint ? (
-        <CardContent className="px-5">
-          <p className="text-xs text-muted-foreground">{hint}</p>
-        </CardContent>
-      ) : null}
-    </Card>
+    <Link
+      to={to}
+      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Card className="h-full gap-3 py-5 transition-colors hover:border-primary/40">
+        <CardHeader className="px-5">
+          <CardDescription>{label}</CardDescription>
+          <CardTitle className="text-3xl font-fredoka">{value}</CardTitle>
+        </CardHeader>
+        {hint ? (
+          <CardContent className="px-5">
+            <p className="text-xs text-muted-foreground">{hint}</p>
+          </CardContent>
+        ) : null}
+      </Card>
+    </Link>
   );
 }
 
@@ -117,19 +124,23 @@ const Dashboard = () => {
             label="Courses"
             value={analytics.data.courseCount}
             hint="Owned or enrolled"
+            to="/courses"
           />
           <KpiCard
             label="Complete"
             value={`${analytics.data.completion.percentComplete}%`}
             hint={`${analytics.data.completion.completedLessons} of ${analytics.data.completion.totalLessons} lessons`}
+            to="/courses"
           />
           <KpiCard
             label="Completed lessons"
             value={analytics.data.completion.completedLessons}
+            to="/courses"
           />
           <KpiCard
             label="In progress"
             value={analytics.data.completion.inProgressLessons}
+            to="/courses"
           />
         </div>
       ) : null}
@@ -202,22 +213,31 @@ const Dashboard = () => {
             {skills.data && skills.data.length > 0 ? (
               <>
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg bg-primary/10 p-2">
+                  <Link
+                    to="/account#skills"
+                    className="rounded-lg bg-primary/10 p-2 hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
                     <p className="text-lg font-semibold">{haveSkills.length}</p>
                     <p className="text-xs text-muted-foreground">Have</p>
-                  </div>
-                  <div className="rounded-lg bg-secondary p-2">
+                  </Link>
+                  <Link
+                    to="/account#skills"
+                    className="rounded-lg bg-secondary p-2 hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
                     <p className="text-lg font-semibold">
                       {partialSkills.length}
                     </p>
                     <p className="text-xs text-muted-foreground">Partial</p>
-                  </div>
-                  <div className="rounded-lg bg-muted p-2">
+                  </Link>
+                  <Link
+                    to="/account#skills"
+                    className="rounded-lg bg-muted p-2 hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
                     <p className="text-lg font-semibold">
                       {missingSkills.length}
                     </p>
                     <p className="text-xs text-muted-foreground">Missing</p>
-                  </div>
+                  </Link>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {skills.data.slice(0, 8).map((skill) => (
@@ -251,9 +271,10 @@ const Dashboard = () => {
               </p>
             ) : (
               analytics.data.weakTopics.map((topic) => (
-                <div
+                <Link
                   key={topic.quizId}
-                  className="flex items-center justify-between rounded-lg border p-3"
+                  to={`/tutor?q=${encodeURIComponent(topic.title)}`}
+                  className="flex items-center justify-between rounded-lg border p-3 hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-center gap-2">
                     <Target className="h-4 w-4 text-primary" />
@@ -262,7 +283,7 @@ const Dashboard = () => {
                   <span className="text-sm text-muted-foreground">
                     {topic.averagePercent}%
                   </span>
-                </div>
+                </Link>
               ))
             )}
           </CardContent>

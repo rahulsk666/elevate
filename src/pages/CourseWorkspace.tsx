@@ -2,16 +2,11 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OutlineSection } from "@/components/OutlineSection";
 import { EmptyState, QueryError } from "@/components/QueryState";
 import { PageHeader } from "@/components/PageHeader";
+import { countLabel } from "@/lib/planDuration";
 import {
   CourseFormSheet,
   LessonFormSheet,
@@ -89,25 +84,126 @@ function RoadmapBlock({
     reorderLessons.mutate(next.map((lesson) => lesson.id));
   };
 
+  const roadmapMeta = lessonsQuery.isLoading
+    ? undefined
+    : lessonsQuery.isError
+      ? "Could not load lessons"
+      : lessons.length === 0
+        ? "No lessons"
+        : countLabel(lessons.length, "lesson", "lessons");
+
   return (
-    <Card>
-      <CardHeader className="gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <CardTitle className="break-words">{roadmap.title}</CardTitle>
-            {roadmap.description ? (
-              <CardDescription>{roadmap.description}</CardDescription>
+    <>
+    <OutlineSection
+      className="bg-card text-card-foreground rounded-xl shadow-sm"
+      title={roadmap.title}
+      meta={
+        lessonsQuery.isLoading ? (
+          <Skeleton className="h-4 w-24" />
+        ) : (
+          roadmapMeta
+        )
+      }
+      actions={
+        owned ? (
+          <>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="outline"
+              aria-label="Move roadmap up"
+              disabled={index === 0}
+              onClick={() => onMove(-1)}
+            >
+              <ArrowUp />
+            </Button>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="outline"
+              aria-label="Move roadmap down"
+              disabled={index === total - 1}
+              onClick={() => onMove(1)}
+            >
+              <ArrowDown />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setEditRoadmap(true)}
+            >
+              <Pencil />
+              Edit
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleDeleteRoadmap}
+            >
+              <Trash2 />
+              Delete
+            </Button>
+            <Button type="button" size="sm" onClick={() => setCreateLessonOpen(true)}>
+              <Plus />
+              Add lesson
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      {roadmap.description ? (
+        <p className="text-sm text-muted-foreground">{roadmap.description}</p>
+      ) : null}
+      {lessonsQuery.isLoading ? <Skeleton className="h-24" /> : null}
+      {lessonsQuery.isError ? (
+        <QueryError
+          title="Could not load lessons"
+          error={lessonsQuery.error}
+          onRetry={() => void lessonsQuery.refetch()}
+        />
+      ) : null}
+      {!lessonsQuery.isLoading &&
+      !lessonsQuery.isError &&
+      lessons.length === 0 ? (
+        <EmptyState
+          title="No lessons in this roadmap"
+          description="Add notes, links, videos, or repos to build out this module."
+          action={
+            owned
+              ? { label: "Add lesson", onClick: () => setCreateLessonOpen(true) }
+              : undefined
+          }
+        />
+      ) : null}
+      {lessons.map((lesson, lessonIndex) => (
+        <div
+          key={lesson.id}
+          className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <Link to={`/lessons/${lesson.id}`} className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium break-words">{lesson.title}</span>
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs uppercase text-primary">
+                {lesson.lessonType}
+              </span>
+            </div>
+            {lesson.description ? (
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                {lesson.description}
+              </p>
             ) : null}
-          </div>
+          </Link>
           {owned ? (
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 size="icon-sm"
                 variant="outline"
-                aria-label="Move roadmap up"
-                disabled={index === 0}
-                onClick={() => onMove(-1)}
+                aria-label="Move lesson up"
+                disabled={lessonIndex === 0}
+                onClick={() => moveLesson(lessonIndex, -1)}
               >
                 <ArrowUp />
               </Button>
@@ -115,9 +211,9 @@ function RoadmapBlock({
                 type="button"
                 size="icon-sm"
                 variant="outline"
-                aria-label="Move roadmap down"
-                disabled={index === total - 1}
-                onClick={() => onMove(1)}
+                aria-label="Move lesson down"
+                disabled={lessonIndex === lessons.length - 1}
+                onClick={() => moveLesson(lessonIndex, 1)}
               >
                 <ArrowDown />
               </Button>
@@ -125,111 +221,23 @@ function RoadmapBlock({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => setEditRoadmap(true)}
+                onClick={() => setEditingLesson(lesson)}
               >
-                <Pencil />
                 Edit
               </Button>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={handleDeleteRoadmap}
+                onClick={() => handleDeleteLesson(lesson)}
               >
-                <Trash2 />
                 Delete
-              </Button>
-              <Button type="button" size="sm" onClick={() => setCreateLessonOpen(true)}>
-                <Plus />
-                Add lesson
               </Button>
             </div>
           ) : null}
         </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {lessonsQuery.isLoading ? <Skeleton className="h-24" /> : null}
-        {lessonsQuery.isError ? (
-          <QueryError
-            title="Could not load lessons"
-            error={lessonsQuery.error}
-            onRetry={() => void lessonsQuery.refetch()}
-          />
-        ) : null}
-        {!lessonsQuery.isLoading &&
-        !lessonsQuery.isError &&
-        lessons.length === 0 ? (
-          <EmptyState
-            title="No lessons in this roadmap"
-            description="Add notes, links, videos, or repos to build out this module."
-            action={
-              owned
-                ? { label: "Add lesson", onClick: () => setCreateLessonOpen(true) }
-                : undefined
-            }
-          />
-        ) : null}
-        {lessons.map((lesson, lessonIndex) => (
-          <div
-            key={lesson.id}
-            className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <Link to={`/lessons/${lesson.id}`} className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium break-words">{lesson.title}</span>
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs uppercase text-primary">
-                  {lesson.lessonType}
-                </span>
-              </div>
-              {lesson.description ? (
-                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                  {lesson.description}
-                </p>
-              ) : null}
-            </Link>
-            {owned ? (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="outline"
-                  aria-label="Move lesson up"
-                  disabled={lessonIndex === 0}
-                  onClick={() => moveLesson(lessonIndex, -1)}
-                >
-                  <ArrowUp />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="outline"
-                  aria-label="Move lesson down"
-                  disabled={lessonIndex === lessons.length - 1}
-                  onClick={() => moveLesson(lessonIndex, 1)}
-                >
-                  <ArrowDown />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setEditingLesson(lesson)}
-                >
-                  Edit
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleDeleteLesson(lesson)}
-                >
-                  Delete
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        ))}
-      </CardContent>
+      ))}
+    </OutlineSection>
 
       <RoadmapFormSheet
         open={editRoadmap}
@@ -285,7 +293,7 @@ function RoadmapBlock({
           );
         }}
       />
-    </Card>
+    </>
   );
 }
 

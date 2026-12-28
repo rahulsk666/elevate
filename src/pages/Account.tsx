@@ -149,6 +149,18 @@ function AccountForms({
         description="Update your profile, weekly hours, and skills."
       />
 
+      <nav className="flex flex-wrap gap-2" aria-label="Account sections">
+        <Button asChild variant="outline" size="sm">
+          <a href="#profile">Profile</a>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <a href="#password">Password</a>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <a href="#skills">Skills</a>
+        </Button>
+      </nav>
+
       <Card>
         <CardHeader>
           <CardTitle>Appearance</CardTitle>
@@ -161,7 +173,7 @@ function AccountForms({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="profile" className="scroll-mt-6">
         <CardHeader>
           <CardTitle>User profile</CardTitle>
         </CardHeader>
@@ -240,7 +252,7 @@ function AccountForms({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="password" className="scroll-mt-6">
         <CardHeader>
           <CardTitle>
             {user?.hasPassword ? "Change password" : "Set password"}
@@ -405,7 +417,7 @@ function AccountForms({
         </CardContent>
       </Card>
 
-      <Card id="skills">
+      <Card id="skills" className="scroll-mt-6">
         <CardHeader>
           <CardTitle>Skills</CardTitle>
           <CardDescription>

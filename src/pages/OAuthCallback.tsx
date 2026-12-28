@@ -4,7 +4,7 @@ import { useAuthStore } from "@/stores/authStore";
 import type { OAuthProvider } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { AppLoader } from "@/components/AppLoader";
-import { resolvePostLoginPath } from "@/lib/postLogin";
+import { resolvePostLoginPath, takePostLoginNext } from "@/lib/postLogin";
 
 const exchangedCodes = new Set<string>();
 
@@ -46,7 +46,8 @@ export function OAuthCallback({ provider }: OAuthCallbackProps) {
         setResolvingPath(true);
         try {
           const path = await resolvePostLoginPath();
-          navigate(path, { replace: true });
+          const next = path === "/dashboard" ? takePostLoginNext() : null;
+          navigate(next ?? path, { replace: true });
         } catch {
           navigate("/dashboard", { replace: true });
         }

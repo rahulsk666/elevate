@@ -12,9 +12,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CourseCard } from "@/components/CourseCard";
+import { OutlineSection } from "@/components/OutlineSection";
 import { EmptyState } from "@/components/QueryState";
 import { PageHeader } from "@/components/PageHeader";
+import { Skeleton } from "@/components/ui/skeleton";
 import { LESSON_TYPES } from "@/lib/lessonForm";
+import {
+  countLabel,
+  formatMinutes,
+  formatStudySpan,
+  joinMeta,
+  sumMinutes,
+} from "@/lib/planDuration";
+import { useCareerTargets } from "@/hooks/useCareer";
 import { useConfirmPlan, useGeneratePlan, useSuggestCourses } from "@/hooks/usePlanner";
 import { useLearnerProfile } from "@/hooks/useLearner";
 import { getApiErrorMessage } from "@/lib/apiError";
@@ -40,6 +50,7 @@ export default function Plan() {
   const generate = useGeneratePlan();
   const confirm = useConfirmPlan();
   const suggest = useSuggestCourses();
+  const targetsQuery = useCareerTargets();
 
   const queryGoal = searchParams.get("goal") ?? "";
   const queryJobTargetId = searchParams.get("jobTargetId") ?? "";
@@ -94,6 +105,17 @@ export default function Plan() {
     updateDraft(updater(cloneDraft(draft)));
   };
 
+  const draftLessons = draft?.roadmaps.flatMap((roadmap) => roadmap.lessons) ?? [];
+  const draftMinutes = sumMinutes(draftLessons);
+  const draftSummary = draft
+    ? joinMeta([
+        countLabel(draft.roadmaps.length, "roadmap", "roadmaps"),
+        countLabel(draftLessons.length, "lesson", "lessons"),
+        formatMinutes(draftMinutes),
+        formatStudySpan(draftMinutes, parsedHours),
+      ])
+    : "";
+
   return (
     <div className="flex flex-col gap-6 w-full">
       <PageHeader
@@ -117,6 +139,12 @@ export default function Plan() {
               value={goal}
               onChange={(event) => setGoal(event.target.value)}
               placeholder="Become productive with NestJS and PostgreSQL"
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  handleGenerate();
+                }
+              }}
             />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -132,16 +160,39 @@ export default function Plan() {
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="jobTargetId">Job target</Label>
-              <Input
-                id="jobTargetId"
-                value={jobTargetId}
-                onChange={(event) => setJobTargetId(event.target.value)}
-                placeholder={careerTarget?.title || "Optional job target id"}
-              />
-              {careerTarget ? (
-                <p className="text-xs text-muted-foreground">
-                  Last career target: {careerTarget.title}
-                </p>
+              {targetsQuery.isLoading ? <Skeleton className="h-9" /> : null}
+              {!targetsQuery.isLoading &&
+              (targetsQuery.data?.length ?? 0) === 0 &&
+              !jobTargetId ? (
+                <Button asChild variant="outline" className="w-fit">
+                  <Link to="/career">Add a career target</Link>
+                </Button>
+              ) : null}
+              {!targetsQuery.isLoading &&
+              ((targetsQuery.data?.length ?? 0) > 0 || jobTargetId) ? (
+                <select
+                  id="jobTargetId"
+                  className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                  value={jobTargetId}
+                  onChange={(event) => setJobTargetId(event.target.value)}
+                >
+                  <option value="">No job target</option>
+                  {(targetsQuery.data ?? []).map((target) => (
+                    <option key={target.id} value={target.id}>
+                      {target.title}
+                    </option>
+                  ))}
+                  {jobTargetId &&
+                  !(targetsQuery.data ?? []).some(
+                    (target) => target.id === jobTargetId
+                  ) ? (
+                    <option value={jobTargetId}>
+                      {careerTarget?.jobTargetId === jobTargetId
+                        ? careerTarget.title
+                        : "Selected target"}
+                    </option>
+                  ) : null}
+                </select>
               ) : null}
             </div>
           </div>
@@ -244,13 +295,19 @@ export default function Plan() {
           <CardHeader>
             <CardTitle>Preview</CardTitle>
             <CardDescription>
-              Edit the draft before confirming. Nothing is saved until you
-              confirm.
+              {draftSummary ? `${draftSummary}. ` : ""}
+              Edit one block at a time. Nothing is saved until you confirm.
               {storedJobTargetId ? ` Job target ${storedJobTargetId}.` : ""}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-6">
-            <div className="grid grid-cols-1 gap-3">
+          <CardContent className="flex flex-col gap-4">
+            <OutlineSection
+              title={draft.course.title.trim() || "Untitled course"}
+              meta={joinMeta([
+                countLabel(draft.roadmaps.length, "roadmap", "roadmaps"),
+                formatMinutes(draftMinutes),
+              ])}
+            >
               <div className="flex flex-col gap-2">
                 <Label htmlFor="courseTitle">Course title</Label>
                 <Input
@@ -290,91 +347,118 @@ export default function Plan() {
                   }
                 />
               </div>
-            </div>
+            </OutlineSection>
 
-            {draft.roadmaps.map((roadmap, roadmapIndex) => (
-              <div key={`roadmap-${roadmapIndex}`} className="rounded-lg border p-4 flex flex-col gap-3">
-                <Label>Roadmap {roadmapIndex + 1}</Label>
-                <Input
-                  value={roadmap.title}
-                  onChange={(event) =>
-                    patchDraft((current) => {
-                      current.roadmaps[roadmapIndex].title = event.target.value;
-                      return current;
-                    })
+            {draft.roadmaps.map((roadmap, roadmapIndex) => {
+              const roadmapMinutes = sumMinutes(roadmap.lessons);
+              return (
+                <OutlineSection
+                  key={`roadmap-${roadmapIndex}`}
+                  title={`${roadmapIndex + 1}. ${roadmap.title.trim() || "Untitled roadmap"}`}
+                  meta={
+                    roadmap.lessons.length === 0
+                      ? "No lessons"
+                      : joinMeta([
+                          countLabel(roadmap.lessons.length, "lesson", "lessons"),
+                          formatMinutes(roadmapMinutes),
+                        ])
                   }
-                />
-                <Textarea
-                  value={roadmap.description ?? ""}
-                  onChange={(event) =>
-                    patchDraft((current) => {
-                      current.roadmaps[roadmapIndex].description =
-                        event.target.value;
-                      return current;
-                    })
-                  }
-                />
-                {roadmap.lessons.map((lesson, lessonIndex) => (
-                  <div
-                    key={`lesson-${roadmapIndex}-${lessonIndex}`}
-                    className="rounded-md bg-muted/40 p-3 flex flex-col gap-2"
-                  >
+                >
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={`roadmap-title-${roadmapIndex}`}>Title</Label>
                     <Input
-                      value={lesson.title}
+                      id={`roadmap-title-${roadmapIndex}`}
+                      value={roadmap.title}
                       onChange={(event) =>
                         patchDraft((current) => {
-                          current.roadmaps[roadmapIndex].lessons[lessonIndex].title =
-                            event.target.value;
-                          return current;
-                        })
-                      }
-                    />
-                    <select
-                      className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
-                      value={lesson.lessonType}
-                      onChange={(event) =>
-                        patchDraft((current) => {
-                          current.roadmaps[roadmapIndex].lessons[
-                            lessonIndex
-                          ].lessonType = event.target.value as LessonType;
-                          return current;
-                        })
-                      }
-                    >
-                      {LESSON_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {type}
-                        </option>
-                      ))}
-                    </select>
-                    {lesson.lessonType !== "note" ? (
-                      <Input
-                        value={lesson.url ?? ""}
-                        placeholder="https://"
-                        onChange={(event) =>
-                          patchDraft((current) => {
-                            current.roadmaps[roadmapIndex].lessons[lessonIndex].url =
-                              event.target.value;
-                            return current;
-                          })
-                        }
-                      />
-                    ) : null}
-                    <Textarea
-                      value={lesson.description ?? ""}
-                      onChange={(event) =>
-                        patchDraft((current) => {
-                          current.roadmaps[roadmapIndex].lessons[
-                            lessonIndex
-                          ].description = event.target.value;
+                          current.roadmaps[roadmapIndex].title = event.target.value;
                           return current;
                         })
                       }
                     />
                   </div>
-                ))}
-              </div>
-            ))}
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={`roadmap-description-${roadmapIndex}`}>
+                      Description
+                    </Label>
+                    <Textarea
+                      id={`roadmap-description-${roadmapIndex}`}
+                      value={roadmap.description ?? ""}
+                      onChange={(event) =>
+                        patchDraft((current) => {
+                          current.roadmaps[roadmapIndex].description =
+                            event.target.value;
+                          return current;
+                        })
+                      }
+                    />
+                  </div>
+                  {roadmap.lessons.map((lesson, lessonIndex) => (
+                    <div
+                      key={`lesson-${roadmapIndex}-${lessonIndex}`}
+                      className="flex flex-col gap-2 rounded-md bg-muted/40 p-3"
+                    >
+                      <Input
+                        aria-label={`Lesson ${lessonIndex + 1} title`}
+                        value={lesson.title}
+                        onChange={(event) =>
+                          patchDraft((current) => {
+                            current.roadmaps[roadmapIndex].lessons[lessonIndex].title =
+                              event.target.value;
+                            return current;
+                          })
+                        }
+                      />
+                      <select
+                        aria-label={`Lesson ${lessonIndex + 1} type`}
+                        className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                        value={lesson.lessonType}
+                        onChange={(event) =>
+                          patchDraft((current) => {
+                            current.roadmaps[roadmapIndex].lessons[
+                              lessonIndex
+                            ].lessonType = event.target.value as LessonType;
+                            return current;
+                          })
+                        }
+                      >
+                        {LESSON_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {type}
+                          </option>
+                        ))}
+                      </select>
+                      {lesson.lessonType !== "note" ? (
+                        <Input
+                          aria-label={`Lesson ${lessonIndex + 1} url`}
+                          value={lesson.url ?? ""}
+                          placeholder="https://"
+                          onChange={(event) =>
+                            patchDraft((current) => {
+                              current.roadmaps[roadmapIndex].lessons[lessonIndex].url =
+                                event.target.value;
+                              return current;
+                            })
+                          }
+                        />
+                      ) : null}
+                      <Textarea
+                        aria-label={`Lesson ${lessonIndex + 1} description`}
+                        value={lesson.description ?? ""}
+                        onChange={(event) =>
+                          patchDraft((current) => {
+                            current.roadmaps[roadmapIndex].lessons[
+                              lessonIndex
+                            ].description = event.target.value;
+                            return current;
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                </OutlineSection>
+              );
+            })}
 
             {confirm.isError ? (
               <p className="text-sm text-destructive">

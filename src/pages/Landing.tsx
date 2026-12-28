@@ -67,49 +67,45 @@ export default function Landing() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4 md:gap-8">
-            <div className="rounded-2xl border border-border/50 bg-card p-6 md:p-8">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                <Sparkles className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="mb-2 text-xl font-semibold">AI planner</h3>
-              <p className="text-muted-foreground">
-                Preview a course, roadmaps, and lessons before anything is
-                saved.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border/50 bg-card p-6 md:p-8">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                <Briefcase className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="mb-2 text-xl font-semibold">Career gaps</h3>
-              <p className="text-muted-foreground">
-                Paste a job target, compare it with your skills, and plan from
-                the missing pieces.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border/50 bg-card p-6 md:p-8">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                <Search className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="mb-2 text-xl font-semibold">Library search</h3>
-              <p className="text-muted-foreground">
-                Find lessons with hybrid full-text and semantic search across
-                your courses.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border/50 bg-card p-6 md:p-8">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                <MessageCircle className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="mb-2 text-xl font-semibold">Cited tutor</h3>
-              <p className="text-muted-foreground">
-                Ask questions and get answers grounded in lessons you already
-                own.
-              </p>
-            </div>
+            {[
+              {
+                title: "AI planner",
+                body: "Preview a course, roadmaps, and lessons before anything is saved.",
+                icon: Sparkles,
+                next: "/plan",
+              },
+              {
+                title: "Career gaps",
+                body: "Paste a job target, compare it with your skills, and plan from the missing pieces.",
+                icon: Briefcase,
+                next: "/career",
+              },
+              {
+                title: "Library search",
+                body: "Find lessons with hybrid full-text and semantic search across your courses.",
+                icon: Search,
+                next: "/search",
+              },
+              {
+                title: "Cited tutor",
+                body: "Ask questions and get answers grounded in lessons you already own.",
+                icon: MessageCircle,
+                next: "/tutor",
+              },
+            ].map((feature) => (
+              <Link
+                key={feature.next}
+                to={`/login?next=${feature.next}`}
+                onClick={wakeServer}
+                className="rounded-2xl border border-border/50 bg-card p-6 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-8"
+              >
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+                  <feature.icon className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="mb-2 text-xl font-semibold">{feature.title}</h3>
+                <p className="text-muted-foreground">{feature.body}</p>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

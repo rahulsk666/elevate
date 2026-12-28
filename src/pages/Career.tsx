@@ -131,12 +131,18 @@ export default function Career() {
             primaryMaster={primaryMaster}
             tailoredResumes={tailoredResumes ?? []}
             isLoading={tailoredLoading}
+            onNeedResume={() => setTab("resume")}
           />
         </TabsContent>
 
         <TabsContent value="targets" className="mt-4">
           {!hasPrimaryMaster ? (
-            <ResumeRequiredGate />
+            <ResumeRequiredGate
+              action={{
+                label: "Create a master resume",
+                onClick: () => setTab("resume"),
+              }}
+            />
           ) : (
             <TargetsTab
               createTarget={createTarget}
@@ -173,6 +179,9 @@ function ResumeTab({
   const [createMode, setCreateMode] = useState<"builder" | "latex">("builder");
   const [latexSource, setLatexSource] = useState("");
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const activeResume =
+    masters.find((resume) => resume.id === editingId) ?? primaryMaster;
 
   if (isLoading) {
     return <Skeleton className="h-20" />;
@@ -280,27 +289,18 @@ function ResumeTab({
         </Card>
       ) : null}
 
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">Master resumes</h2>
-        {masters.length > 0 && primaryMaster && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              // Primary selection handled in ResumeList
-            }}
-          >
-            Primary: {primaryMaster.title}
-          </Button>
-        )}
-      </div>
+      <h2 className="text-sm font-semibold">Master resumes</h2>
 
       <ResumeList
         kind="master"
-        onOpen={() => {
-          // Editor is opened via the selected resume state; here we just
-          // highlight. The list renders inline below.
+        onOpen={(resume) => {
+          setEditingId(resume.id);
+          requestAnimationFrame(() => {
+            document.getElementById("resume-editor")?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          });
         }}
         showPrimaryBadge
       />
@@ -312,17 +312,17 @@ function ResumeTab({
         />
       )}
 
-      {primaryMaster && (
-        <div className="rounded-xl border">
+      {activeResume && (
+        <div id="resume-editor" className="scroll-mt-6 rounded-xl border">
           <CardHeader>
-            <CardTitle>Editing: {primaryMaster.title}</CardTitle>
+            <CardTitle>Editing: {activeResume.title}</CardTitle>
             <CardDescription>
               Edit the structured builder or raw LaTeX source, then save and
               compile to PDF in the browser.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ResumeEditor resumeId={primaryMaster.id} />
+            <ResumeEditor key={activeResume.id} resumeId={activeResume.id} />
           </CardContent>
         </div>
       )}
@@ -335,16 +335,20 @@ function TailorTab({
   primaryMaster,
   tailoredResumes,
   isLoading,
+  onNeedResume,
 }: {
   masters: ResumeSummary[];
   primaryMaster: ResumeSummary | undefined;
   tailoredResumes: ResumeSummary[];
   isLoading: boolean;
+  onNeedResume: () => void;
 }) {
   const tailorResume = useTailorResume();
   const [jobRole, setJobRole] = useState("");
   const [jdText, setJdText] = useState("");
+  const [openTailoredId, setOpenTailoredId] = useState<string | null>(null);
   const baseResumeId = primaryMaster?.id;
+  const openTailored = tailoredResumes.find((resume) => resume.id === openTailoredId);
 
   if (isLoading) {
     return <Skeleton className="h-20" />;
@@ -355,7 +359,7 @@ function TailorTab({
       <ResumeRequiredGate
         action={{
           label: "Create a master resume",
-          onClick: () => {},
+          onClick: onNeedResume,
         }}
       />
     );
@@ -431,9 +435,31 @@ function TailorTab({
       <h2 className="text-sm font-semibold">Tailored resumes</h2>
       <ResumeList
         kind="tailored"
-        onOpen={() => {}}
+        onOpen={(resume) => {
+          setOpenTailoredId(resume.id);
+          requestAnimationFrame(() => {
+            document.getElementById("tailored-editor")?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          });
+        }}
         showPrimaryBadge={false}
       />
+      {openTailored ? (
+        <div id="tailored-editor" className="scroll-mt-6 rounded-xl border">
+          <CardHeader>
+            <CardTitle>Editing: {openTailored.title}</CardTitle>
+            <CardDescription>
+              This copy is tailored to a job description. Save changes here
+              without changing the master resume.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResumeEditor key={openTailored.id} resumeId={openTailored.id} />
+          </CardContent>
+        </div>
+      ) : null}
 
       {tailoredResumes.length === 0 && (
         <EmptyState
@@ -626,17 +652,30 @@ function TargetsTab({
                   <p className="text-sm text-muted-foreground">None</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    {group.skills.map((skill) => (
-                      <span
-                        key={skill.skillId}
-                        className="rounded-full border px-3 py-1 text-sm"
-                      >
-                        {skill.name}
-                        <span className="ml-2 text-xs uppercase text-muted-foreground">
-                          {skill.requirement}
+                    {group.skills.map((skill) =>
+                      skill.proficiency === "missing" ? (
+                        <Link
+                          key={skill.skillId}
+                          to={`/plan?goal=${encodeURIComponent(skill.name)}`}
+                          className="rounded-full border px-3 py-1 text-sm hover:border-primary/40"
+                        >
+                          {skill.name}
+                          <span className="ml-2 text-xs uppercase text-muted-foreground">
+                            {skill.requirement}
+                          </span>
+                        </Link>
+                      ) : (
+                        <span
+                          key={skill.skillId}
+                          className="rounded-full border px-3 py-1 text-sm"
+                        >
+                          {skill.name}
+                          <span className="ml-2 text-xs uppercase text-muted-foreground">
+                            {skill.requirement}
+                          </span>
                         </span>
-                      </span>
-                    ))}
+                      )
+                    )}
                   </div>
                 )}
               </div>

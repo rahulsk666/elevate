@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { PostLoginNavigate } from "@/auth/PostLoginNavigate";
+import { takePostLoginNext } from "@/lib/postLogin";
 import { AppLoader } from "@/components/AppLoader";
 import { BrandLogo } from "@/components/BrandLogo";
 import { QueryError } from "@/components/QueryState";
@@ -101,7 +103,7 @@ function OnboardingWizard({
         targetRole: profile.targetRole.trim() || undefined,
         weeklyHours: hours ? Number(hours) : undefined,
       });
-      navigate("/dashboard", { replace: true });
+      navigate(takePostLoginNext() ?? "/dashboard", { replace: true });
     } catch (error) {
       setSaveError(getApiErrorMessage(error, "Could not save your setup."));
     }
@@ -149,14 +151,26 @@ function OnboardingWizard({
         <BrandLogo size="md" />
 
         <div className="flex items-center gap-2">
-          {STEPS.map((item, index) => (
-            <div
-              key={item}
-              className={`h-1.5 flex-1 rounded-full ${
-                index <= stepIndex ? "bg-primary" : "bg-muted"
-              }`}
-            />
-          ))}
+          {STEPS.map((item, index) => {
+            const reached = index <= stepIndex;
+            const barClass = `h-1.5 flex-1 rounded-full ${
+              reached ? "bg-primary" : "bg-muted"
+            }`;
+            if (index < stepIndex) {
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  aria-label={`Back to ${item}`}
+                  className="flex h-6 flex-1 items-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => setStep(item)}
+                >
+                  <span className={`${barClass} w-full`} />
+                </button>
+              );
+            }
+            return <div key={item} className={barClass} />;
+          })}
         </div>
 
         {step === "welcome" ? (
@@ -279,7 +293,7 @@ export default function Onboarding() {
   }
 
   if (profile.data) {
-    return <Navigate to="/dashboard" replace />;
+    return <PostLoginNavigate fallback="/dashboard" />;
   }
 
   return (
