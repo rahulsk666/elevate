@@ -137,6 +137,7 @@ export type GapSkill = MappedJobSkill & {
 export type CareerTargetResult = {
   jobTargetId: string;
   title: string;
+  resumeId: string | null;
   generationId?: string;
   jdText?: string | null;
   skills: MappedJobSkill[];
@@ -151,7 +152,6 @@ export type CareerTargetSummary = {
 };
 
 export type ResumeKind = "master" | "tailored";
-export type ResumeCompileStatus = "idle" | "compiling" | "ready" | "failed";
 
 export type ResumeContact = {
   name?: string | null;
@@ -218,22 +218,25 @@ export type Resume = {
   jdText: string | null;
   latexSource: string;
   structuredData: ResumeStructuredData;
-  pdfStorageKey: string | null;
-  compileStatus: ResumeCompileStatus;
-  compileLog: Array<{ line?: number; message: string }> | null;
-  compiledAt: string | null;
+  skills: string[];
   createdAt: string;
   updatedAt: string;
 };
 
-export type ResumeSummary = Omit<
-  Resume,
-  "latexSource" | "structuredData" | "compileLog"
->;
+export type ResumeSummary = Omit<Resume, "latexSource" | "structuredData">;
 
-export type CompileErrorEntry = {
-  line?: number;
-  message: string;
+export type ResumeCreateInput = {
+  title: string;
+  structuredData?: ResumeStructuredData;
+  latexSource?: string;
+  skills?: string[];
+};
+
+export type ResumeUpdateInput = {
+  title?: string;
+  structuredData?: ResumeStructuredData;
+  latexSource?: string;
+  skills?: string[];
 };
 
 export type TailorResumeInput = {
@@ -241,11 +244,6 @@ export type TailorResumeInput = {
   jobRole?: string;
   jdText?: string;
   sourceResumeId?: string;
-};
-
-export type ImportResumeInput = {
-  jobTargetId?: string;
-  setPrimary?: boolean;
 };
 
 export type LessonProgress = {

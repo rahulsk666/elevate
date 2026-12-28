@@ -10,12 +10,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  useCompileResume,
-  useResume,
-  useUpdateResume,
-} from "@/hooks/useResumes";
+import { useResume, useUpdateResume } from "@/hooks/useResumes";
 import { ResumePreview } from "./resume-preview";
+import { getApiErrorCode, getApiErrorMessage } from "@/lib/apiError";
 import type { ResumeStructuredData } from "@/types/types";
 
 type Mode = "builder" | "latex";
@@ -25,9 +22,8 @@ function nextId() {
 }
 
 export function ResumeEditor({ resumeId }: { resumeId: string }) {
-  const { data: resume, isLoading, refetch } = useResume(resumeId);
+  const { data: resume, isLoading } = useResume(resumeId);
   const updateResume = useUpdateResume();
-  const compileResume = useCompileResume();
 
   const [mode, setMode] = useState<Mode>("builder");
   const [structured, setStructured] = useState<ResumeStructuredData>({
@@ -39,10 +35,12 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
     skills: [],
   });
   const [latexSource, setLatexSource] = useState("");
-  const [compiling, setCompiling] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [localPreviewTex, setLocalPreviewTex] = useState<string | null>(null);
 
   useEffect(() => {
     if (resume) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStructured(resume.structuredData ?? {
         contact: {},
         summary: "",
@@ -52,11 +50,15 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
         skills: [],
       });
       setLatexSource(resume.latexSource ?? "");
+      setLocalPreviewTex(null);
+      setSaveError(null);
     }
   }, [resume]);
 
-  const handleCompile = async () => {
-    setCompiling(true);
+  const handleSave = async () => {
+    setSaveError(null);
+    if (!resume) return;
+
     try {
       if (mode === "builder") {
         await updateResume.mutateAsync({
@@ -69,13 +71,33 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
           input: { latexSource },
         });
       }
-      await compileResume.mutateAsync(resumeId);
-      await refetch();
-    } catch {
-      // error toasted by hook
-    } finally {
-      setCompiling(false);
+      setLocalPreviewTex(null);
+    } catch (err) {
+      const code = getApiErrorCode(err);
+      if (code === "LATEX_UNSAFE") {
+        const details = err as { response?: { data?: { details?: { reasons?: string[] } } } };
+        const reasons = details.response?.data?.details?.reasons;
+        if (reasons && reasons.length > 0) {
+          setSaveError("LaTeX not safe to save:\n" + reasons.map((r) => `• ${r}`).join("\n"));
+        } else {
+          setSaveError(getApiErrorMessage(err, "LaTeX source contains unsafe content."));
+        }
+      } else {
+        setSaveError(getApiErrorMessage(err, "Could not save resume."));
+      }
     }
+  };
+
+  const handleSaveAndPreview = async () => {
+    await handleSave();
+    if (mode === "builder") {
+      // After a builder save, the server re-renders .tex; fetch it for preview.
+      // ResumePreview will fetch /tex automatically when localTex is null.
+      return;
+    }
+    // For raw LaTeX mode, preview the current local source without waiting
+    // for a round-trip (server copy is the source of truth though).
+    setLocalPreviewTex(latexSource);
   };
 
   if (isLoading) {
@@ -139,46 +161,49 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
           </CardContent>
         </Card>
 
+        {saveError && (
+          <div className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-[11px] text-destructive">
+            {saveError.split("\n").map((line, i) => (
+              <div key={i}>{line}</div>
+            ))}
+          </div>
+        )}
+
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Compile & PDF</CardTitle>
+            <CardTitle className="text-sm">Save & preview</CardTitle>
             <CardDescription>
-              Compile the LaTeX source to a downloadable PDF.
+              Saves to the backend. PDF is compiled in your browser from the
+              sanitized .tex the server stores.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <Button
               type="button"
               className="w-full"
-              onClick={handleCompile}
-              disabled={compiling || !isDirty}
+              onClick={handleSave}
+              disabled={!isDirty}
             >
-              {compiling ? "Compiling…" : "Compile to PDF"}
+              Save
             </Button>
-            {resume.compileStatus === "failed" && resume.compileLog && (
-              <div className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-[11px] text-destructive">
-                {resume.compileLog
-                  .map(
-                    (entry: { line?: number; message: string }) =>
-                      `${entry.line ? `L${entry.line} ` : ""}${entry.message}`,
-                  )
-                  .join("\n")}
-              </div>
-            )}
-            {resume.compileStatus === "ready" && resume.compiledAt && (
-              <p className="text-xs text-muted-foreground">
-                Compiled {new Date(resume.compiledAt).toLocaleString()}
-              </p>
-            )}
+            <Button
+              type="button"
+              className="w-full"
+              variant="outline"
+              onClick={handleSaveAndPreview}
+              disabled={!isDirty}
+            >
+              Save & preview PDF
+            </Button>
             <p className="text-xs text-muted-foreground">
-              {isDirty ? "Unsaved changes — compile will save first." : "Up to date."}
+              {isDirty ? "Unsaved changes." : "Up to date."}
             </p>
           </CardContent>
         </Card>
       </div>
 
       <div className="w-full lg:w-[44%]">
-        <ResumePreview resumeId={resumeId} />
+        <ResumePreview resumeId={resumeId} localTex={localPreviewTex ?? undefined} />
       </div>
     </div>
   );

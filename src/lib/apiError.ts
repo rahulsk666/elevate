@@ -3,6 +3,8 @@ import axios from "axios";
 type NestErrorBody = {
   message?: unknown;
   error?: unknown;
+  code?: string;
+  details?: unknown;
 };
 
 function asMessage(value: unknown): string | undefined {
@@ -48,6 +50,26 @@ export function getApiErrorMessage(
 export function getApiErrorStatus(error: unknown): number | undefined {
   if (axios.isAxiosError(error)) {
     return error.response?.status;
+  }
+  return undefined;
+}
+
+export function getApiErrorCode(error: unknown): string | undefined {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as NestErrorBody | undefined;
+    if (data && typeof data.code === "string") {
+      return data.code;
+    }
+  }
+  return undefined;
+}
+
+export function getApiErrorDetails(error: unknown): unknown {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as NestErrorBody | undefined;
+    if (data) {
+      return data.details;
+    }
   }
   return undefined;
 }

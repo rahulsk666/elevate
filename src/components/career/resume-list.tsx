@@ -60,8 +60,9 @@ export function ResumeList({
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-words">{resume.title}</p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {resume.kind} · {resume.compileStatus}
+                  {resume.kind}
                   {resume.jobTargetId ? ` · JD tailored` : ""}
+                  {resume.isPrimary ? ` · primary` : ""}
                 </p>
               </div>
               {showPrimaryBadge && resume.kind === "master" && (

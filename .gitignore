@@ -26,3 +26,8 @@ dist-ssr
 
 *.env
 .env*
+
+# BusyTeX WASM build artifacts (built separately with emscripten, placed in public/latex/)
+public/latex/*.wasm
+public/latex/*.data
+public/latex/busytex.js

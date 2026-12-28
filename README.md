@@ -31,7 +31,7 @@ Frontend for **Elevate**, a personal learning-plan copilot. Generate a course pr
 - **Plan** (`/plan`)
   - Suggestions, generate preview, edit draft, confirm or discard
 - **Career** (`/career`)
-  - **Resume**: build and maintain one or more master resumes (upload PDF/DOCX, generate from profile, or structured builder), pick a primary master, edit raw LaTeX, compile to PDF via the backend, and download.
+  - **Resume**: build and maintain one or more master resumes (structured builder or raw LaTeX), pick a primary master, edit raw LaTeX, compile to PDF in the browser via WASM, and download.
   - **Tailor to JD**: paste a job description or role and generate a tailored copy of your master resume via Gemini — the master is never overwritten.
   - **Gap targets**: analyze a job target against your primary master resume to surface skill gaps, then plan from a target.
 - **Search** (`/search`) and **Tutor** (`/tutor`)

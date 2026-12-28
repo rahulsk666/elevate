@@ -23,17 +23,15 @@ import {
   useCreateCareerTarget,
   useOpenCareerTarget,
 } from "@/hooks/useCareer";
-import { getApiErrorMessage } from "@/lib/apiError";
+import { getApiErrorCode, getApiErrorMessage } from "@/lib/apiError";
 import { useCareerStore } from "@/stores/careerStore";
 import {
-  useResumes,
   useCreateResume,
-  useGenerateResumeFromProfile,
+  useResumes,
   useTailorResume,
 } from "@/hooks/useResumes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ResumeEditor } from "@/components/career/resume-editor";
-import { ResumeImport } from "@/components/career/resume-import";
 import { ResumeList } from "@/components/career/resume-list";
 import type {
   CareerTargetResult,
@@ -50,6 +48,14 @@ function groupByProficiency(skills: GapSkill[]) {
     proficiency,
     skills: skills.filter((skill) => skill.proficiency === proficiency),
   }));
+}
+
+function getCreateTargetError(error: unknown): string {
+  const code = getApiErrorCode(error);
+  if (code === "RESUME_REQUIRED") {
+    return "Create a primary master resume in the Resume tab before analyzing a job target.";
+  }
+  return getApiErrorMessage(error);
 }
 
 export default function Career() {
@@ -163,17 +169,45 @@ function ResumeTab({
   isLoading: boolean;
 }) {
   const createResume = useCreateResume();
-  const generateFromProfile = useGenerateResumeFromProfile();
   const [newTitle, setNewTitle] = useState("");
+  const [createMode, setCreateMode] = useState<"builder" | "latex">("builder");
+  const [latexSource, setLatexSource] = useState("");
+  const [creating, setCreating] = useState(false);
 
   if (isLoading) {
     return <Skeleton className="h-20" />;
   }
 
-  const handleCreateBlank = () => {
+  const handleCreate = async () => {
     if (!newTitle.trim()) return;
-    createResume.mutate({ title: newTitle.trim(), kind: "master" });
-    setNewTitle("");
+    setCreating(true);
+    try {
+      if (createMode === "builder") {
+        await createResume.mutateAsync({
+          title: newTitle.trim(),
+          structuredData: {
+            contact: {},
+            summary: "",
+            experience: [],
+            projects: [],
+            education: [],
+            skills: [],
+          },
+        });
+      } else {
+        await createResume.mutateAsync({
+          title: newTitle.trim(),
+          latexSource: latexSource.trim(),
+        });
+      }
+      setNewTitle("");
+      setLatexSource("");
+      setCreateMode("builder");
+    } catch {
+      // error toasted by hook
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
@@ -183,43 +217,65 @@ function ResumeTab({
           <CardHeader>
             <CardTitle>No master resume yet</CardTitle>
             <CardDescription>
-              Upload or generate a master resume before tailoring or gap
-              analysis. The first master you create becomes your primary
-              resume.
+              Create your first master resume using the structured builder or
+              raw LaTeX. The first master you create becomes your primary
+              resume and unlocks tailoring and gap analysis.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <ResumeImport onImported={() => {}} />
             <div className="flex flex-col gap-2">
-              <Label>Or generate from your profile</Label>
+              <Label>Title</Label>
+              <Input
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="My master resume"
+              />
+            </div>
+            <div className="flex gap-2 items-center">
               <Button
                 type="button"
-                className="w-fit"
-                disabled={generateFromProfile.isPending}
-                onClick={() => void generateFromProfile.mutate()}
+                size="sm"
+                variant={createMode === "builder" ? "default" : "outline"}
+                onClick={() => setCreateMode("builder")}
               >
-                {generateFromProfile.isPending
-                  ? "Generating…"
-                  : "Generate from profile"}
+                Structured builder
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={createMode === "latex" ? "default" : "outline"}
+                onClick={() => setCreateMode("latex")}
+              >
+                Raw LaTeX
               </Button>
             </div>
-            <div className="flex flex-col gap-2">
-              <Label>Or create a blank resume</Label>
-              <div className="flex gap-2">
-                <Input
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="My master resume"
+            {createMode === "builder" ? null : (
+              <div className="flex flex-col gap-2">
+                <Label>LaTeX source</Label>
+                <Textarea
+                  value={latexSource}
+                  onChange={(e) => setLatexSource(e.target.value)}
+                  className="font-mono text-sm h-48 resize-y"
+                  placeholder="\\documentclass[11pt,letterpaper]{article} ... \\begin{document} ... \\end{document}"
                 />
-                <Button
-                  type="button"
-                  disabled={!newTitle.trim() || createResume.isPending}
-                  onClick={handleCreateBlank}
-                >
-                  Create
-                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Provide a complete LaTeX document (documentclass, begin/
+                  end document). Unsafe constructs are rejected on save.
+                </p>
               </div>
-            </div>
+            )}
+            <Button
+              type="button"
+              className="w-fit"
+              disabled={
+                !newTitle.trim() ||
+                creating ||
+                (createMode === "latex" && !latexSource.trim())
+              }
+              onClick={handleCreate}
+            >
+              {creating ? "Creating…" : "Create master resume"}
+            </Button>
           </CardContent>
         </Card>
       ) : null}
@@ -232,7 +288,7 @@ function ResumeTab({
             size="sm"
             variant="outline"
             onClick={() => {
-              // navigation handled by ResumeList set-as-primary
+              // Primary selection handled in ResumeList
             }}
           >
             Primary: {primaryMaster.title}
@@ -252,7 +308,7 @@ function ResumeTab({
       {masters.length === 0 && (
         <EmptyState
           title="No master resumes"
-          description="Import a resume, generate one from your profile, or create a blank one."
+          description="Create a master resume using the builder or raw LaTeX above."
         />
       )}
 
@@ -261,7 +317,8 @@ function ResumeTab({
           <CardHeader>
             <CardTitle>Editing: {primaryMaster.title}</CardTitle>
             <CardDescription>
-              {primaryMaster.compileStatus === "ready" && "Compiled PDF available below."}
+              Edit the structured builder or raw LaTeX source, then save and
+              compile to PDF in the browser.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -296,22 +353,29 @@ function TailorTab({
   if (!primaryMaster) {
     return (
       <ResumeRequiredGate
-        action={{ label: "Create a master resume", onClick: () => {} }}
+        action={{
+          label: "Create a master resume",
+          onClick: () => {},
+        }}
       />
     );
   }
 
   const handleTailor = async () => {
     if (!jobRole.trim() && !jdText.trim()) return;
-    await tailorResume.mutateAsync({
-      id: baseResumeId ?? primaryMaster.id,
-      input: {
-        jobRole: jobRole.trim() || undefined,
-        jdText: jdText.trim() || undefined,
-      },
-    });
-    setJobRole("");
-    setJdText("");
+    try {
+      await tailorResume.mutateAsync({
+        id: baseResumeId ?? primaryMaster.id,
+        input: {
+          jobRole: jobRole.trim() || undefined,
+          jdText: jdText.trim() || undefined,
+        },
+      });
+      setJobRole("");
+      setJdText("");
+    } catch {
+      // error toasted by hook
+    }
   };
 
   return (
@@ -391,12 +455,11 @@ function ResumeRequiredGate({
       <CardHeader>
         <CardTitle>Master resume required</CardTitle>
         <CardDescription>
-          Upload or generate a master resume in the Resume tab before using
-          gap targets or tailoring.
+          Create a master resume in the Resume tab (structured builder or raw
+          LaTeX) before using gap targets or tailoring.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <ResumeImport onImported={() => {}} />
         {action ? (
           <Button
             type="button"
@@ -478,7 +541,7 @@ function TargetsTab({
           </Button>
           {createTarget.isError ? (
             <p className="text-sm text-destructive">
-              {getApiErrorMessage(createTarget.error)}
+              {getCreateTargetError(createTarget.error)}
             </p>
           ) : null}
         </CardContent>
@@ -549,7 +612,8 @@ function TargetsTab({
             <CardTitle className="break-words">{target.title}</CardTitle>
             <CardDescription>
               Skills grouped by have, partial, and missing. Must-have skills are
-              marked separately from nice-to-have.
+              marked separately from nice-to-have. Baseline is your primary
+              master resume.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
